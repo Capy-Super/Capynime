@@ -28,7 +28,7 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("nativeVersionCode").orNull?.toInt() ?: 3
         versionName = providers.gradleProperty("nativeVersionName").orNull ?: "1.2.0"
-        buildConfigField("String", "GITHUB_REPO", "\"CodeForFee/anime-cinema-vite\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Capy-Super/Capynime\"")
         buildConfigField("String", "GITHUB_APK_ASSET", "\"Capynime-native-release.apk\"")
     }
 

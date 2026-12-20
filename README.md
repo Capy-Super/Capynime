@@ -6,7 +6,7 @@
 
 **A fast, clean client for watching Vietsub anime. No backend, no accounts.**
 
-[Download for Android](https://github.com/CodeForFee/anime-cinema-vite/releases/latest)
+[Download for Android](https://github.com/Capy-Super/Capynime/releases/latest)
 &nbsp;·&nbsp;
 [Architecture](#architecture)
 &nbsp;·&nbsp;
@@ -49,14 +49,16 @@ It ships in two forms that share one code base:
 
 | Form | How requests are made | Install |
 |---|---|---|
-| Web app (PWA) | Through the **AVS Helper** browser extension | Open the site with the extension loaded |
-| Android app | Through Capacitor's native HTTP stack | Install the APK from [Releases](https://github.com/CodeForFee/anime-cinema-vite/releases/latest) |
+| Web app (PWA) | Through the **Capynime** browser extension | Open the site with the extension loaded |
+| Android app | Through Capacitor's native HTTP stack | Install the APK from [Releases](https://github.com/Capy-Super/Capynime/releases/latest) |
 
 ## Features
 
 **Browsing**
 - Home with a featured slider, a top 10 and lazy-loaded shelves.
-- Explore by genre, search, watch history and favorites.
+- Explore with the source's filters (type, genres, season, year, order), or let it pick a title.
+- "Của tôi": what is being watched, the saved list by status, reminders for upcoming titles, statistics. All on the device.
+- A countdown to the next episode, and a shelf for the genre the viewer watches most.
 
 **Player** (the app draws its own controls over the source player, the same on every device)
 - Double tap either side to seek 10 s, swipe sideways to scrub.
@@ -64,6 +66,7 @@ It ships in two forms that share one code base:
 - Speed and episode menus open as drop-up popups anchored to their button on desktop.
 - Cinema mode that grows the player smoothly and keeps it centered.
 - Per-episode resume position, next-episode card and skip intro.
+- Press and hold for 2x, speeds in steps of 0.05, a sleep timer, and links to the moment being watched.
 
 **Desktop keyboard shortcuts**
 
@@ -72,10 +75,15 @@ It ships in two forms that share one code base:
 | `Space` / `K` | Play or pause | `M` | Mute |
 | `←` / `→` | Seek 10 s | `F` | Full screen |
 | `↑` / `↓` | Volume | `T` | Cinema mode |
+| `0` - `9` | Jump to 0 - 90 % | `N` | Next episode |
+| `<` / `>` | Slower, faster | `S` | Skip the opening |
+| `?` | This table | | |
 
 **Other**
 - Ad blocking at the network layer and inside the player page.
 - Catalog answers are cached in IndexedDB, so returning viewers see pages immediately.
+- Data saver: 480p unless picked, small pictures, no trailers that play by themselves.
+- The extension tells about new episodes (off until switched on), and has a popup with search and what is being watched.
 
 ## Repository layout
 
@@ -98,7 +106,7 @@ flowchart LR
     TR["platform/transport<br/>one request API"]
     UI --> CORE --> TR
     CORE --> W
-    TR -- "browser" --> EXT["AVS Helper extension<br/>background worker"]
+    TR -- "browser" --> EXT["Capynime extension<br/>background worker"]
     TR -- "Android app" --> NAT["Capacitor native HTTP"]
     UI -- "iframe + postMessage" --> PL["Source player page<br/>+ player-bridge.js"]
   end
@@ -202,7 +210,7 @@ hosts in its allowlist (see [Configuration](#configuration)).
 
 ## Android app
 
-Download the latest `.apk` from [Releases](https://github.com/CodeForFee/anime-cinema-vite/releases/latest) and
+Download the latest `.apk` from [Releases](https://github.com/Capy-Super/Capynime/releases/latest) and
 install it. No extension is needed. Android warns about any APK installed outside Google Play; that is expected for
 sideloading. If an install fails, the copy already on the phone is usually signed with a different key: uninstall
 it and install again.
@@ -229,7 +237,7 @@ Viewers need the extension build that lists your production host in `allowlist.y
 | Source host (Android) | `frontend-vite/capacitor.config.ts` (`server.hostname`) | The origin the app is served under; changing it loses local storage |
 | Referer map | `avs-helper-extension/map-referer.json` | The Referer the extension sends with source requests |
 | Allowed web hosts | `avs-helper-extension/allowlist.yaml` | Hosts that may use the extension bridge |
-| Player host | `avs-helper-extension/manifest-v3/src/manifest.ts`, `lib/background/logic/ad-rules.ts`, `MainActivity.java` | The player CDN (`*.googleapiscdn.com`) the bridge and ad rules apply to |
+| Player host | `avs-helper-extension/manifest-v3/src/manifest.ts`, `lib/background/logic/static-rules.ts`, `MainActivity.java` | The player CDN (`*.googleapiscdn.com`) the bridge and ad rules apply to |
 
 After changing any of these, rebuild the extension and the app. Known alternate source domains, the official
 announcement channels and the exact switch steps are in [`docs/SOURCE-DOMAINS.md`](docs/SOURCE-DOMAINS.md); run

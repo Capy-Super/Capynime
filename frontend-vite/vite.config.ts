@@ -6,6 +6,8 @@ import { visualizer } from "rollup-plugin-visualizer"
 import { VitePWA } from "vite-plugin-pwa"
 import { defineConfig } from "vitest/config"
 
+import pkg from "./package.json" with { type: "json" }
+
 const src = fileURLToPath(new URL("./src", import.meta.url))
 
 export default defineConfig(({ mode }) => ({
@@ -19,9 +21,11 @@ export default defineConfig(({ mode }) => ({
     }),
     VitePWA({
       registerType: "autoUpdate",
+      // up to 300 KB each, and only the system shows them
+      includeManifestIcons: false,
       // registered from main.tsx, on the web only: inside the Android app the files are local already
       injectRegister: false,
-      // icons are generated into public/ by `pnpm icons` (pwa-assets.config.ts)
+      // icons (the system fetches them when the app is installed) are generated into public/ by `pnpm icons` (pwa-assets.config.ts)
       manifest: {
         name: "Capynime",
         short_name: "Capynime",
@@ -31,6 +35,11 @@ export default defineConfig(({ mode }) => ({
         background_color: "#0b0b0f",
         display: "standalone",
         orientation: "any",
+        shortcuts: [
+          { name: "Tìm kiếm", url: "/search" },
+          { name: "Lịch chiếu", url: "/schedule" },
+          { name: "Của tôi", url: "/history" }
+        ],
         icons: [
           { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
           { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
@@ -40,15 +49,17 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         // app shell only; catalog data is cached by TanStack Query in IndexedDB, video never
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}", "logo.webp"],
         // the decryptor and hls.js serve only the rare non-iframe source: fetched when needed, not up front
-        globIgnores: ["**/*.wasm", "**/HlsPlayer-*.js", "**/hls.worker-*.js", "**/stats.html"],
+        // (nor the picture enhancers, off by CINEMA_ENABLED)
+        globIgnores: ["**/*.wasm", "**/HlsPlayer-*.js", "**/hls.worker-*.js", "**/player-*.js", "**/anime4k-*.js", "**/enhance-*.js", "**/stats.html"],
         navigateFallback: "/index.html"
       }
     }),
     // pnpm analyze -> dist/stats.html
     mode === "analyze" ? visualizer({ filename: "dist/stats.html", gzipSize: true }) : null
   ],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
     alias: { "@": src }
   },

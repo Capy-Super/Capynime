@@ -4,7 +4,11 @@ import { useRef, useState } from "react";
 import { useProgressStore } from "@/core/player/progress";
 import { makeBackup, mergeBackup, parseBackup } from "@/core/stores/backup";
 import { useHistoryStore } from "@/core/stores/history";
+import { useSettingsStore } from "@/core/stores/settings";
+import { NoticesToggle } from "@/features/library/components/NoticesToggle";
+import { AboutSection } from "@/features/library/components/AboutSection";
 import { PlaybackToggles } from "@/features/player";
+import { Toggle } from "@/shared/ui/Toggle";
 
 // a backup of 300 titles and 500 positions is well under 1 MB
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -25,6 +29,8 @@ export default function SettingsPage() {
   const history = useHistoryStore((s) => s.history.length);
   const favorites = useHistoryStore((s) => s.favorites.length);
   const positions = useProgressStore((s) => Object.keys(s.entries).length);
+  const dataSaver = useSettingsStore((s) => s.dataSaver);
+  const setDataSaver = useSettingsStore((s) => s.setDataSaver);
   const input = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -53,9 +59,16 @@ export default function SettingsPage() {
         Cài đặt
       </h1>
 
-      <section className="glass-card space-y-2 rounded-3xl p-4">
-        <h2 className="px-1 text-sm font-semibold text-gray-400">Phát video</h2>
+      <section className="glass-card space-y-1 rounded-3xl px-5 pb-2 pt-5">
+        <h2 className="text-sm font-semibold text-gray-400">Phát và thông báo</h2>
         <PlaybackToggles />
+        <Toggle
+          label="Tiết kiệm dữ liệu"
+          hint="Video 480p khi để tự động, ảnh nhỏ, không tự chạy trailer"
+          on={dataSaver}
+          onChange={setDataSaver}
+        />
+        <NoticesToggle />
       </section>
 
       <section className="glass-card space-y-4 rounded-3xl p-5">
@@ -106,6 +119,8 @@ export default function SettingsPage() {
           </p>
         )}
       </section>
+
+      <AboutSection />
     </div>
   );
 }

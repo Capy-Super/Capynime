@@ -1,6 +1,6 @@
 # Source domains
 
-The source site changes its domain from time to time. This is the list of hosts known as of **2026-10-23**,
+The source site changes its domain from time to time. This is the list of hosts known as of **2026-12-21**,
 so a switch is a lookup, not a search. The machine-readable copy, which the app and `pnpm domains` both read, is
 [`frontend-vite/src/core/source/hosts.json`](../frontend-vite/src/core/source/hosts.json): edit that file, then this page.
 
@@ -8,28 +8,26 @@ so a switch is a lookup, not a search. The machine-readable copy, which the app 
 
 | Role | Host |
 |---|---|
-| Site (use as `HOST_CURL`) | `animevietsub.sale` |
-| Images | `cdn.animevietsub.sale`, `cdn.animevietsub.site` |
+| Site (use as `HOST_CURL`) | `animevietsub.zone` |
+| Images | `cdn.animevietsub.*` (rewritten to the host in use) |
 | Player / streams | `stream.googleapiscdn.com` (previously `storage.googleapiscdn.com`) |
 
 Find the current host in one command (`frontend-vite`): `pnpm domains`. It follows the official short link and
 probes every host below.
 
-## Hosts that redirect to the current site (verified 2026-10-23)
+The source changes domain every few weeks (`.sale` in October, `.bid` in November, `.zone` in December 2026), so
+`current` is only the host tried first. The app follows a move by itself, see "Automatic fallback".
 
-`animevietsub.link`, `.fan`, `.vip`, `.bio`, `.me`, `.moe`, `.now`, `.cam`, `.xyz`, `.info`, `.in`, `.us`
-(`.bio`, `.me`, `.moe`, `.now`, `.cam` and `.us` are new on 2026-10-23)
+## Hosts that redirect to the current site (verified 2026-12-21)
 
-Chains seen: `xyz → link → sale`, `info → fan → sale`, `in → vip → sale`, `us → vip → sale`. They can be used as
-fallbacks while a new domain is being rolled out, but the app should point at the final host (`sale`), not at a
-redirecting one.
+`animevietsub.link`, `.fan`, `.bio`, `.moe`, `.now`, `.cam`, `.xyz`, `.info`, `.site`; `.in` and `.us` go through
+`.vip`, which answers only now and then, as does `.me`. The official short link goes `xyz -> link -> zone`.
 
-Redirected on 2026-10-16 but answer only now and then from a Vietnamese connection (kept, tried last):
-`.site`, `.tv`, `.app`, `.cc`.
+Kept and tried last: `.sale` (redirects, but no longer resolves from every network), `.tv`, `.app`, `.cc`.
 
 ## Dead
 
-`animevietsub.nl` no longer resolves (NXDOMAIN). It was the host before `.sale`.
+`animevietsub.nl` and `animevietsub.bid` no longer resolve.
 
 ## Not the same site (do not use)
 
@@ -56,7 +54,13 @@ before adding it.
 The list is compiled into the app (`frontend-vite/src/core/source/hosts.json`). Every request to the source goes
 through `src/core/source/transport.ts`, which handles a move without the viewer noticing:
 
-- **Timeouts.** A request to the source gives up after 12 s instead of hanging on a dead host.
+- **Timeouts.** A request to the source gives up after 12 s instead of hanging on a dead host. A page that has not
+  answered after 4 s already starts looking for another host, and the first answer wins (at most one such round every
+  30 s; never for a POST, which must not be sent twice).
+- **Learned hosts.** A host met through a redirect that the built-in list does not have is remembered on the device
+  (`capynime-known-hosts`, the last 8) and probed with the others in later rounds.
+- **Parked domains.** A home page without the source's own markup counts as a failure even when it answers 200.
+- **Referer first.** Source requests wait until the extension has the Referer rules of the current host.
 - **Failover.** A network error, a timeout or a 5xx answer (while the device is online) starts one discovery round,
   shared by every request waiting at that moment: the official short link and every known host are probed in
   parallel (6 s each) and the first valid answer wins. The failed request is then sent again, same path and body,

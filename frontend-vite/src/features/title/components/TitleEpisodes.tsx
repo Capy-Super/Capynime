@@ -69,9 +69,11 @@ export function TitleEpisodes({ t }: { t: TitleView }) {
         {t.activeSeason && (
           <span className="font-bold">{t.activeSeason.partLabel}:</span>
         )}
-        <span className="px-1.5 leading-5 border border-[#808080]">
-          {t.ageCode}
-        </span>
+        {t.ageCode && (
+          <span className="px-1.5 leading-5 border border-[#808080]">
+            {t.ageCode}
+          </span>
+        )}
         <span className="text-[#bcbcbc]">{t.episodeStatus}</span>
       </div>
 
@@ -115,17 +117,9 @@ export function TitleEpisodes({ t }: { t: TitleView }) {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h4 className="text-base font-bold text-white truncate">
-                      {label}
-                    </h4>
-                    <span className="text-base text-white flex-shrink-0">
-                      24 ph
-                    </span>
-                  </div>
-                  <p className="text-sm text-[#d2d2d2] leading-snug line-clamp-3 mt-1.5 max-sm:hidden">
-                    Xem tập {ep.name} phụ đề VietSub chất lượng cao Full HD.
-                  </p>
+                  <h4 className="text-base font-bold text-white truncate">
+                    {label}
+                  </h4>
                 </div>
               </button>
             );

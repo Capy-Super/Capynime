@@ -97,6 +97,8 @@ export function usePlayerBridge(
   iframeRef: RefObject<HTMLIFrameElement | null>,
   embedUrl: string | undefined,
   control: boolean,
+  /** bumped when the same URL is loaded again: what the last frame reported, its error above all, is void */
+  attempt = 0,
 ) {
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<PlayerState | null>(null);
@@ -128,6 +130,7 @@ export function usePlayerBridge(
     [iframeRef, origin],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt is a trigger
   useEffect(() => {
     setReady(false);
     setState(null);
@@ -169,7 +172,7 @@ export function usePlayerBridge(
     window.addEventListener("message", onMessage);
     send(greeting); // the frame may already be up
     return () => window.removeEventListener("message", onMessage);
-  }, [embedUrl, greeting, origin, iframeRef, send]);
+  }, [embedUrl, attempt, greeting, origin, iframeRef, send]);
 
   /** The viewer's enhancement choice, for the frame's engines/enhance (via public/player-bridge.js) */
   const sendEnhance = useCallback(

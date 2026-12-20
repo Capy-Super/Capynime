@@ -8,7 +8,6 @@ import {
   Play,
   RotateCcw,
   RotateCw,
-  Settings2,
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -41,6 +40,10 @@ export interface ControlsProps {
   brightness: number;
   onBrightness: (value: number) => void;
   onOpenSpeed: (anchorX: number) => void;
+  /** a speed the viewer picked: applied now and to every next episode */
+  onRate: (rate: number) => void;
+  /** while an opening or recap can be skipped */
+  onSkip?: () => void;
   isTheater: boolean;
   onToggleTheater: () => void;
   onOpenEpisodes?: (anchorX: number) => void;
@@ -59,27 +62,6 @@ function useLate(flag: boolean, ms: number) {
     return () => clearTimeout(timer);
   }, [flag, ms]);
   return flag && late;
-}
-
-/** The quality chip: "Tự động · 720p" */
-export function QualityChip({
-  quality,
-  onOpen,
-}: {
-  quality: NonNullable<ControlsProps["quality"]>;
-  onOpen: (button: HTMLElement) => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={`Chất lượng, đang ${quality.label}`}
-      onClick={(e) => onOpen(e.currentTarget)}
-      className={CHIP}
-    >
-      <Settings2 aria-hidden className="h-4 w-4" />
-      {quality.label}
-    </button>
-  );
 }
 
 /** Seek by `delta` seconds, kept inside the episode */

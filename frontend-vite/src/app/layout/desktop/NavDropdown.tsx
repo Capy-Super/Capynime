@@ -15,7 +15,7 @@ import { navigationMenuTriggerStyle } from "@/shared/ui/navigation-menu";
 
 // Overrides on top of navigationMenuTriggerStyle() to fit the dark Netflix bar
 export const NAV_LINK =
-  "h-9 rounded-full bg-transparent px-3.5 text-gray-300 hover:bg-white/10 hover:text-white focus:bg-transparent focus:text-gray-300 focus-visible:bg-white/10 focus-visible:text-white data-[state=open]:bg-white/10 data-[state=open]:text-white";
+  "h-9 rounded-full bg-transparent px-1.5 text-[13px] text-gray-300 xl:px-2.5 min-[1640px]:px-3.5 min-[1640px]:text-sm hover:bg-white/10 hover:text-white focus:bg-transparent focus:text-gray-300 focus-visible:bg-white/10 focus-visible:text-white data-[state=open]:bg-white/10 data-[state=open]:text-white";
 export const NAV_LINK_ACTIVE =
   "bg-white/15 text-white font-semibold focus:bg-white/15 focus:text-white";
 
@@ -47,7 +47,7 @@ export function NavDropdown({
         )}
       >
         {menu.label}
-        <ChevronDown className="ml-1.5 h-2.5 w-2.5 text-gray-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        <ChevronDown className="ml-1 hidden h-2.5 w-2.5 xl:block min-[1640px]:ml-1.5 text-gray-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"

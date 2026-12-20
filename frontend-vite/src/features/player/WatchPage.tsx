@@ -5,6 +5,7 @@ import { CommentSection } from "@/features/comments";
 import { CinemaPlayer } from "@/features/player/components/CinemaPlayer";
 import { EpisodeGrid } from "@/features/player/components/EpisodeGrid";
 import {
+  NoEpisodes,
   NowPlaying,
   WatchError,
   WatchSkeleton,
@@ -21,8 +22,15 @@ export default function WatchPage() {
   const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
   const { anime, episode, streamData } = watch;
 
-  if (watch.isLoading) return <WatchSkeleton />;
-  if (watch.error || !anime) return <WatchError />;
+  // A failed refresh in the background keeps the page (and the video) that is already there. And no data is not a
+  // failure yet: on a reload the stored title takes a moment to come out of IndexedDB
+  if (!anime)
+    return watch.error || !watch.slug ? (
+      <WatchError watch={watch} />
+    ) : (
+      <WatchSkeleton />
+    );
+  const nothingToPlay = !watch.switchingPart && watch.episodes.length === 0;
 
   return (
     <div
@@ -40,23 +48,29 @@ export default function WatchPage() {
 
       <WatchTopBar watch={watch} />
 
-      <CinemaPlayer
-        embedUrl={streamData?.embedUrl}
-        sources={streamData?.sources}
-        failed={watch.streamFailed}
-        title={anime.title}
-        poster={anime.poster}
-        episodeName={watch.episodeName}
-        progressKey={watch.progressKey}
-        episodes={watch.episodes}
-        currentEpisodeId={episode?.id}
-        onSelectEpisode={watch.select}
-        onRefresh={watch.refetchStream}
-        onNextEpisode={watch.playNext}
-        hasNextEpisode={watch.hasNext}
-        onNearEnd={watch.prefetchNext}
-        skipLookup={watch.skipLookup || undefined}
-      />
+      {nothingToPlay ? (
+        <NoEpisodes anime={anime} />
+      ) : (
+        <CinemaPlayer
+          embedUrl={streamData?.embedUrl}
+          sources={streamData?.sources}
+          failed={watch.streamFailed}
+          refused={watch.streamRefused}
+          title={anime.title}
+          poster={anime.poster}
+          episodeName={watch.episodeName}
+          progressKey={watch.progressKey}
+          episodes={watch.episodes}
+          currentEpisodeId={episode?.id}
+          onSelectEpisode={watch.select}
+          onRefresh={watch.refetchStream}
+          onNextEpisode={watch.playNext}
+          hasNextEpisode={watch.hasNext}
+          onNearEnd={watch.prefetchNext}
+          startAt={watch.startAt}
+          skipLookup={watch.skipLookup || undefined}
+        />
+      )}
 
       <NowPlaying watch={watch} />
 

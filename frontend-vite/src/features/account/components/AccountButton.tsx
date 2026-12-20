@@ -60,9 +60,16 @@ export function AccountButton({ compact = false }: { compact?: boolean }) {
             <UserRound className="h-5 w-5" />
           </button>
         ) : (
-          <button type="button" onClick={() => setOpen(true)} className={cn(PRIMARY, "h-9 px-4")}>
+          <button
+            type="button"
+            aria-label="Đăng nhập"
+            title="Đăng nhập"
+            onClick={() => setOpen(true)}
+            className={cn(PRIMARY, "h-9 px-2.5 min-[1640px]:px-4")}
+          >
             <LogIn aria-hidden className="h-4 w-4" />
-            Đăng nhập
+            {/* the icon alone where the source's menus need the room */}
+            <span className="hidden min-[1640px]:inline">Đăng nhập</span>
           </button>
         )}
         <LoginDialog />

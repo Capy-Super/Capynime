@@ -1,16 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { formatEpisodeName } from "@/core/format";
 import { pickEpisode } from "@/core/player/pick-episode";
 import { progressKey } from "@/core/player/progress";
 import { episodeNumberOf, searchNames } from "@/core/player/skip-times";
 import {
+  refreshDetail,
   streamQuery,
   useAnimeDetailQuery,
   useStreamQuery,
 } from "@/core/queries";
+import { isRefused } from "@/core/source/refused";
 import { useHistoryStore } from "@/core/stores/history";
 import type { Episode } from "@/core/types/anime";
 import { rememberPlayerOrigin } from "@/platform/preconnect";
@@ -20,9 +22,25 @@ import { rememberPlayerOrigin } from "@/platform/preconnect";
  * off, else the first), its stream, the history entry, and moving on to the next episode.
  */
 export function useWatchSession() {
-  const { slug, ep: requested = "" } = useSearch({ from: "/watch" });
+  const { slug, ep: requested = "", t } = useSearch({ from: "/watch" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // ?t= of a shared link counts once, for the episode it came with; a reload later resumes as usual
+  const [shared] = useState({ slug, ep: requested, at: Number(t) });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
+  useEffect(() => {
+    if (t)
+      void navigate({
+        to: "/watch",
+        search: { slug, ep: requested || undefined },
+        replace: true,
+        resetScroll: false,
+      });
+  }, []);
+  const startAt =
+    shared.at > 0 && shared.slug === slug && shared.ep === requested
+      ? shared.at
+      : undefined;
   const addToHistory = useHistoryStore((s) => s.addToHistory);
   const getAnimeHistory = useHistoryStore((s) => s.getAnimeHistory);
   const favorites = useHistoryStore((s) => s.favorites);
@@ -31,8 +49,9 @@ export function useWatchSession() {
   // another part of the same show is loading (isPlaceholderData): the page stays, only the player and episodes wait
   const {
     data: detailRes,
-    isLoading,
     error,
+    isFetching,
+    refetch,
     isPlaceholderData: switchingPart,
   } = useAnimeDetailQuery(slug);
   const anime = detailRes?.data;
@@ -51,12 +70,38 @@ export function useWatchSession() {
     [episodes, requested, slug, getAnimeHistory, switchingPart],
   );
 
+  // The page opens with the title as it was kept, and a moment later the fresh one brings a new hash for the same
+  // episode. The episode on screen stays with the hash it already got its stream for: another one means another
+  // player URL, and the frame would start over in front of the viewer.
+  const [asked, setAsked] = useState(episode);
+  const settled =
+    asked !== null &&
+    asked.id === episode?.id &&
+    queryClient.getQueryState(
+      streamQuery(asked.hash, asked.id, asked.play || "api").queryKey,
+    )?.status === "success";
+  if (!settled && asked !== episode) setAsked(episode);
+  const source = settled ? asked : episode;
+
   const stream = useStreamQuery(
-    episode?.hash || "",
-    episode?.id || "",
-    episode?.play || "api",
+    source?.hash || "",
+    source?.id || "",
+    source?.play || "api",
   );
   const streamData = stream.data?.data;
+
+  // Another try starts from the title's page: the hash the stream is asked with expires, so asking again with the
+  // one at hand (kept for hours, across reloads) could fail forever. A new hash is a new query; the same one is
+  // simply asked again.
+  const [renewing, setRenewing] = useState(false);
+  const renewStream = async () => {
+    setRenewing(true);
+    const fresh = await refreshDetail(queryClient, slug).catch(() => undefined);
+    const now = fresh?.data.episodes.find((e) => e.id === episode?.id);
+    if (now && now.hash !== source?.hash) setAsked(now);
+    else await stream.refetch();
+    setRenewing(false);
+  };
 
   // the next episode can open its connection to the player host before /ajax/player answers (app/router.tsx)
   useEffect(() => {
@@ -74,6 +119,7 @@ export function useWatchSession() {
       episodeSlug: episode.name,
       episodeId: episode.id,
       episodeName: formatEpisodeName(episode.name),
+      genres: anime.genres,
       timestamp: Date.now(),
     });
   }, [
@@ -98,15 +144,18 @@ export function useWatchSession() {
   return {
     slug,
     anime,
-    isLoading,
     error,
+    isRetrying: isFetching,
+    retry: () => void refetch(),
     switchingPart,
     episodes,
     episode,
+    startAt,
     episodeName: episode ? formatEpisodeName(episode.name) : "",
     streamData,
-    streamFailed: stream.isError,
-    refetchStream: () => void stream.refetch(),
+    streamFailed: stream.isError && !stream.isFetching && !renewing,
+    streamRefused: isRefused(stream.error),
+    refetchStream: () => void renewStream(),
     progressKey:
       anime && episode ? progressKey(anime.slug, episode.id) : undefined,
     skipLookup: anime && {

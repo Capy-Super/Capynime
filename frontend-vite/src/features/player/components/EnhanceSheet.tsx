@@ -72,7 +72,7 @@ export function EnhanceSheet({ view, onClose, anchorX }: { view: EnhanceView; on
     if (f === "color" && !s.color) return "Tạm dừng để giữ mượt.";
   };
   const locked = (f: Feature): string | undefined => {
-    if (view.outdated) return "Cập nhật extension AVS Helper (hoặc app) để dùng";
+    if (view.outdated) return "Cập nhật extension Capynime (hoặc app) để dùng";
     if (!support) return;
     if (f === "surround" && !support.audio) return "Trình duyệt này không hỗ trợ";
     if ((f === "fsr" || f === "color") && !support.webgl2) return "Máy này không hỗ trợ WebGL2";

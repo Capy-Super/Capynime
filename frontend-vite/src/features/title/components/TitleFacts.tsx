@@ -17,20 +17,32 @@ export function TitleFacts({ t }: { t: TitleView }) {
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start">
       <div className="md:col-span-8 space-y-3">
         <div className="flex flex-wrap items-center gap-2.5 text-base">
-          <span className="text-[#46d369] font-bold">{t.ratingPercent}</span>
+          {t.ratingPercent && (
+            <span className="text-[#46d369] font-bold">{t.ratingPercent}</span>
+          )}
           <span className="text-[#bcbcbc]">{t.releaseYear}</span>
           <span className="text-[#bcbcbc]">{t.duration}</span>
-          <span className="px-1.5 rounded-[3px] text-[11px] leading-[18px] font-medium uppercase border border-[#808080] text-[#e5e5e5]">
-            {t.quality}
-          </span>
+          {t.quality && (
+            <span className="px-1.5 rounded-[3px] text-[11px] leading-[18px] font-medium uppercase border border-[#808080] text-[#e5e5e5]">
+              {t.quality}
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-sm text-white">
-          <span className="px-2 leading-6 border border-[#808080]">
-            {t.ageCode}
-          </span>
-          {t.ageNote && <span>{t.ageNote}</span>}
-        </div>
+        {t.ageCode && (
+          <div className="flex flex-wrap items-center gap-2.5 text-sm text-white">
+            <span className="px-2 leading-6 border border-[#808080]">
+              {t.ageCode}
+            </span>
+            {t.ageNote && <span>{t.ageNote}</span>}
+          </div>
+        )}
+
+        {t.nextIn && (
+          <p className="text-sm font-semibold text-amber-300">
+            Tập tiếp theo: {t.nextIn.toLowerCase()}
+          </p>
+        )}
 
         {Boolean(t.meta["Lịch chiếu"]) && (
           <p className="text-lg font-bold text-white pt-2">
@@ -63,7 +75,6 @@ export function TitleFacts({ t }: { t: TitleView }) {
         <Fact label="Đạo diễn" value={t.meta["Đạo diễn"]} />
         <Fact label="Studio" value={t.meta.Studio} />
         <Fact label="Quốc gia" value={t.meta["Quốc gia"]} />
-        <Fact label="Bộ phim này" value="Hóm hỉnh, Hồi hộp, Đầy cảm xúc" />
       </div>
     </div>
   );

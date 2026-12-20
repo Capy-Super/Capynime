@@ -1,65 +1,75 @@
-import React, { useState, useEffect, Suspense } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { PosterGridSkeleton } from "@/shared/ui/skeletons";
-import { MovieCard } from "@/features/browse/components/MovieCard";
-import { InfoModal } from "@/features/title";
-import { useSearchQuery } from "@/core/queries";
-import { useDebounce } from "@/shared/lib/useDebounce";
-import { CircleAlert, Search, X } from "lucide-react";
+import { Search, SearchX, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-function SearchContent() {
+import { useSearchPages } from "@/core/queries";
+import { useSearchesStore } from "@/core/stores/searches";
+import { LoadMore } from "@/features/browse/components/LoadMore";
+import { PosterTile } from "@/features/browse/components/PosterTile";
+import { SearchIdeas } from "@/features/browse/components/SearchIdeas";
+import { uniqueTitles } from "@/features/browse/model/unique-titles";
+import { InfoModal } from "@/features/title";
+import { useDebounce } from "@/shared/lib/useDebounce";
+import { LoadError } from "@/shared/ui/LoadError";
+import { PosterGridSkeleton } from "@/shared/ui/skeletons";
+
+/** /search?q=: results as the viewer types. The words are in the address, so a reload or a shared link keeps them */
+export default function SearchPage() {
   const navigate = useNavigate();
-  const queryParam = useSearch({
+  const inUrl = useSearch({
     from: "/search",
     select: (search) => search.q ?? "",
   });
-  const [searchTerm, setSearchTerm] = useState(queryParam);
-  const debouncedSearch = useDebounce(searchTerm, 350);
-
-  // TanStack Query for Search
-  const { data: searchRes, isLoading } = useSearchQuery(debouncedSearch);
-  const results = searchRes?.items || [];
+  const [typed, setTyped] = useState(inUrl);
+  const query = useDebounce(typed.trim(), 350);
+  // what this page wrote to the address itself; anything else there is a new search from the header or a link
+  const written = useRef(inUrl);
 
   useEffect(() => {
-    if (queryParam) {
-      setSearchTerm(queryParam);
-    }
-  }, [queryParam]);
+    if (inUrl === written.current) return;
+    written.current = inUrl;
+    setTyped(inUrl);
+  }, [inUrl]);
+  useEffect(() => {
+    if (query === written.current) return;
+    written.current = query;
+    void navigate({
+      to: "/search",
+      search: query ? { q: query } : {},
+      replace: true,
+      resetScroll: false,
+    });
+  }, [query, navigate]);
 
-  const handleClear = () => {
-    setSearchTerm("");
-    void navigate({ to: "/search", search: {}, resetScroll: false });
-  };
+  const remember = useSearchesStore((s) => s.remember);
+  const list = useSearchPages(query);
+  const results = useMemo(
+    () => uniqueTitles(list.data?.pages.flatMap((page) => page.items) ?? []),
+    [list.data],
+  );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
-      {/* Search Header */}
-      <div className="max-w-2xl">
-        <div className="flex items-center gap-2 text-primaryRed text-sm font-semibold uppercase tracking-wider mb-2">
-          <Search className="w-3.5 h-3.5" />
-          <span>Tìm Kiếm Trực Tuyến</span>
-        </div>
-        <h1 className="text-3xl font-extrabold text-white mb-6">
-          Tìm Kiếm Anime Yêu Thích
+    <div className="mx-auto max-w-7xl space-y-5 px-4 pt-4 pb-6 md:space-y-6 md:px-8 md:py-10">
+      <div className="max-w-2xl space-y-4">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
+          Tìm kiếm
         </h1>
-
-        {/* Big Search Input */}
         <div className="glass-field flex h-14 items-center gap-3 rounded-full px-5 focus-within:!border-primaryRed">
-          <Search aria-hidden className="w-4 h-4 shrink-0 text-primaryRed" />
+          <Search aria-hidden className="h-4 w-4 shrink-0 text-primaryRed" />
           <input
             type="search"
             aria-label="Tên anime"
-            placeholder="Nhập tên anime (Ví dụ: One Piece, Jujutsu Kaisen, Conan...)"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Tên anime, ví dụ: One Piece, Conan..."
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
             className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-gray-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
-          {searchTerm && (
+          {typed && (
             <button
               type="button"
               aria-label="Xoá"
-              onClick={handleClear}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-300 hover:bg-white/10 hover:text-white"
+              onClick={() => setTyped("")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-300 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -67,72 +77,49 @@ function SearchContent() {
         </div>
       </div>
 
-      {/* Suggested Keywords */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-gray-400">Gợi ý tìm kiếm:</span>
-        {[
-          "One Piece",
-          "Chú Thuật Hồi Chiến",
-          "Thám Tử Conan",
-          "Solo Leveling",
-          "Bleach",
-          "Naruto",
-        ].map((kw) => (
-          <button
-            type="button"
-            key={kw}
-            onClick={() => setSearchTerm(kw)}
-            className="glass-chip h-7 rounded-full px-3 text-gray-200 hover:text-white cursor-pointer transition-colors"
-          >
-            {kw}
-          </button>
-        ))}
-      </div>
+      {!query && <SearchIdeas onPick={setTyped} />}
 
-      {/* Search Results Display */}
-      {isLoading ? (
+      {query && list.isPending ? (
         <PosterGridSkeleton />
       ) : results.length > 0 ? (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">
-              Kết quả tìm kiếm cho &ldquo;{debouncedSearch}&rdquo; (
-              {results.length} anime)
-            </h3>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-5 gap-y-8 sm:gap-x-6 sm:gap-y-9">
+        // a search counts as one once a result of it is used
+        <section
+          className="space-y-4"
+          onClickCapture={() => remember(query)}
+        >
+          <h2 className="text-lg font-bold text-white" role="status">
+            Kết quả cho &ldquo;{query}&rdquo;
+          </h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6 lg:grid-cols-5 xl:grid-cols-6">
             {results.map((anime) => (
-              <MovieCard
-                key={anime.slug || anime.title}
-                anime={anime}
-                className="w-full"
-              />
+              <PosterTile key={anime.slug || anime.title} anime={anime} />
             ))}
           </div>
-        </div>
-      ) : debouncedSearch.trim() ? (
-        <div className="p-16 rounded-3xl bg-[#10121A] border border-white/10 text-center text-gray-400 space-y-3">
-          <CircleAlert className="w-10 h-10 text-gray-400 mx-auto" />
+          <LoadMore list={list} />
+        </section>
+      ) : list.isError ? (
+        <LoadError
+          title="Chưa tìm được"
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          busy={list.isFetching}
+        />
+      ) : query ? (
+        <div
+          role="status"
+          className="glass-card space-y-3 rounded-3xl px-6 py-12 text-center"
+        >
+          <SearchX className="mx-auto h-10 w-10 text-gray-400" aria-hidden />
           <p className="text-base font-semibold text-white">
-            Không tìm thấy kết quả nào cho &ldquo;{debouncedSearch}&rdquo;
+            Không có anime nào khớp với &ldquo;{query}&rdquo;
           </p>
-          <p className="text-xs max-w-sm mx-auto">
-            Vui lòng kiểm tra lại chính tả hoặc thử tìm kiếm bằng từ khóa tiếng
-            Việt / tiếng Anh khác.
+          <p className="mx-auto max-w-sm text-sm text-gray-400">
+            Thử tên ngắn hơn, hoặc tên gốc tiếng Nhật, tiếng Anh.
           </p>
         </div>
       ) : null}
 
-      {/* Global Info Modal */}
       <InfoModal />
     </div>
-  );
-}
-
-export default function SearchPage() {
-  return (
-    <Suspense fallback={<div className="min-h-[70vh]" />}>
-      <SearchContent />
-    </Suspense>
   );
 }

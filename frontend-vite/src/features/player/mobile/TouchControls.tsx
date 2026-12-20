@@ -19,13 +19,17 @@ import {
   type ControlsProps,
   ControlsLayer,
   FullscreenButton,
-  QualityChip,
   SeekBar,
   seekBy,
   TitleBar,
 } from "@/features/player/components/control-parts";
 import { EnhanceChip } from "@/features/player/components/EnhanceChip";
+import {
+  HoldBadge,
+  QualityChip,
+} from "@/features/player/components/QualityChip";
 import { useAutoHide } from "@/features/player/hooks/use-auto-hide";
+import { useHoldSpeed } from "@/features/player/hooks/use-hold-speed";
 import { useTouchGestures } from "@/features/player/hooks/use-touch-gestures";
 import { cn } from "@/shared/lib/utils";
 
@@ -39,8 +43,10 @@ export default function TouchControls(props: ControlsProps) {
   const [locked, setLocked] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const toggleVisible = useRef(() => {});
+  const { holding, held, holdProps } = useHoldSpeed(props, locked);
   const { bind, jump, hud } = useTouchGestures(props, surfaceRef, {
     locked,
+    held,
     toggleVisible: () => toggleVisible.current(),
   });
   // a level or a seek being swiped keeps the controls up, as scrubbing the bar does
@@ -66,11 +72,13 @@ export default function TouchControls(props: ControlsProps) {
     <section
       ref={surfaceRef}
       {...bind()}
+      {...holdProps}
       aria-label="Điều khiển video"
       className="absolute inset-0 z-10 select-none text-white"
       // full screen owns every swipe; inline, a vertical swipe still scrolls the page
       style={{ touchAction: isFullscreen ? "none" : "pan-y" }}
     >
+      {holding && <HoldBadge />}
       {jump && (
         <div
           key={jump.key}
@@ -130,7 +138,7 @@ export default function TouchControls(props: ControlsProps) {
           </button>
         )
       ) : (
-        <ControlsLayer visible={controls.visible}>
+        <ControlsLayer visible={controls.visible && !holding}>
           <TitleBar
             title={props.title}
             episodeName={props.episodeName}

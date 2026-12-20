@@ -38,6 +38,8 @@ export interface SessionOptions {
   /** Called once per episode at 80 %: time to fetch the next one so switching is instant */
   onNearEnd?: () => void;
   /** What to look the opening / ending up by (core/player/skip-times.ts); no skip button without it */
+  /** Opened from a link to a moment (s): start there, without asking about an earlier position */
+  startAt?: number;
   skipLookup?: {
     slug: string;
     names: string[];
@@ -60,6 +62,7 @@ export function usePlayerSession(
     onNextEpisode,
     onNearEnd,
     skipLookup,
+    startAt,
     title,
     episodeName,
     poster,
@@ -71,7 +74,7 @@ export function usePlayerSession(
   /** bumped by "Thử lại": the frame is loaded again */
   attempt = 0,
 ) {
-  const bridge = usePlayerBridge(refs.iframe, embedUrl, true);
+  const bridge = usePlayerBridge(refs.iframe, embedUrl, true, attempt);
   const state = bridge.ready ? bridge.state : null;
   const speed = usePlayerStore((s) => s.speed);
   const autoSkip = usePlayerStore((s) => s.autoSkip);
@@ -81,6 +84,7 @@ export function usePlayerSession(
     ready: bridge.ready,
     state,
     error: bridge.error,
+    asking: bridge.resumeOffer !== null,
   });
   useWakeLock(Boolean(state && !state.paused));
 
@@ -130,10 +134,28 @@ export function usePlayerSession(
     nearEndSent.current = false;
   }, [progressKey]);
 
+  const [arrived, setArrived] = useState(startAt === undefined);
+  const heading = !arrived && startAt !== undefined;
+  const hasLength = (state?.duration ?? 0) > 0;
+  useEffect(() => {
+    if (!heading) return;
+    // the player's own resume box comes first, and holds back its video until it is answered
+    if (bridge.resumeOffer !== null) {
+      bridge.send("resume", 0);
+      bridge.clearResumeOffer();
+    } else if (hasLength) {
+      bridge.send("seek", startAt);
+      bridge.send("play");
+      setResumeAt(null);
+      setArrived(true);
+    }
+  }, [heading, startAt, hasLength, bridge]);
+
   // our saved position wins; else the one the player's own (hidden) resume box offers
   const offeredAt = resumeAt ?? bridge.resumeOffer;
   // the player's box comes before its video loads; our own position waits for the video to be there
   const askResume =
+    !heading &&
     offeredAt !== null &&
     (bridge.resumeOffer !== null || (state !== null && state.duration > 0));
 

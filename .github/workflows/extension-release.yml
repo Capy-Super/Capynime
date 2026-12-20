@@ -1,4 +1,4 @@
-name: AVS Helper extension release
+name: Capynime extension release
 
 # A version bump in avs-helper-extension/package.json publishes ext-v<version> with the packed extension, so the
 # web's "update the extension" banner (frontend-vite/src/app/layout/ExtensionGate.tsx) has a download to link to.
@@ -46,15 +46,15 @@ jobs:
           npx -y pnpm@11.15.1 install --frozen-lockfile
           npx -y pnpm@11.15.1 test
           npx -y pnpm@11.15.1 --filter ./manifest-v3 build
-          (cd manifest-v3/extension && zip -qr "$GITHUB_WORKSPACE/avs-helper-extension.zip" .)
-          sha256sum "$GITHUB_WORKSPACE/avs-helper-extension.zip" > "$GITHUB_WORKSPACE/avs-helper-extension.zip.sha256"
+          (cd manifest-v3/extension && zip -qr "$GITHUB_WORKSPACE/capynime-extension.zip" .)
+          sha256sum "$GITHUB_WORKSPACE/capynime-extension.zip" > "$GITHUB_WORKSPACE/capynime-extension.zip.sha256"
       - name: Publish
         if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$EXT_TAG" \
-            "$GITHUB_WORKSPACE/avs-helper-extension.zip" \
-            "$GITHUB_WORKSPACE/avs-helper-extension.zip.sha256" \
-            --target "$GITHUB_SHA" --title "AVS Helper ${EXT_TAG#ext-v}" --generate-notes --latest=false \
+            "$GITHUB_WORKSPACE/capynime-extension.zip" \
+            "$GITHUB_WORKSPACE/capynime-extension.zip.sha256" \
+            --target "$GITHUB_SHA" --title "Capynime Extension ${EXT_TAG#ext-v}" --generate-notes --latest=false \
             --notes "Giải nén, mở chrome://extensions, bật Developer mode, bấm Load unpacked và chọn thư mục vừa giải nén."

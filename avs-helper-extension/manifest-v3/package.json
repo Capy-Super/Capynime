@@ -1,8 +1,8 @@
 {
-  "name": "avs-helper",
-  "displayName": "AVS Helper",
-  "version": "1.0.47",
-  "description": "Cầu nối request cho web Anime Cinema (fork của AnimeVsub Helper, MIT)",
+  "name": "capynime-extension",
+  "displayName": "Capynime",
+  "version": "1.1.0",
+  "description": "Xem anime trên Capynime: tải danh sách phim và phát video ngay trong trình duyệt của bạn.",
   "private": true,
   "scripts": {
     "dev": "cross-env NODE_ENV=development run-p dev:*",

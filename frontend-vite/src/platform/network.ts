@@ -4,6 +4,7 @@
 // system (@capacitor/network).
 import { onlineManager } from "@tanstack/react-query";
 
+import { useSettingsStore } from "@/core/stores/settings";
 import { isNativeApp } from "@/platform/transport";
 
 export function watchNetwork() {
@@ -34,8 +35,9 @@ type Connection = { saveData?: boolean; downlink?: number };
 const connection = () =>
   (navigator as Navigator & { connection?: Connection }).connection;
 
-/** The device or browser asks to save data (Android "Data Saver", Chrome Lite mode) */
-export const prefersSavingData = () => Boolean(connection()?.saveData);
+/** The viewer chose to save data, or the device or browser asks for it (Android "Data Saver") */
+export const prefersSavingData = () =>
+  useSettingsStore.getState().dataSaver || Boolean(connection()?.saveData);
 
 /** The browser's bandwidth estimate in bits/s, when it has one */
 export const downlinkEstimate = () => {

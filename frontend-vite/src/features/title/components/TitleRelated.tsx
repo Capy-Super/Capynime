@@ -25,29 +25,24 @@ export function TitleRelated({ t }: { t: TitleView }) {
                 className="w-full h-full object-cover"
                 fallbackSrc={t.poster}
               />
-              <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-[2px] bg-black/75 text-white text-[10px] font-bold">
-                {item.latestEpisode || item.episode || "HD"}
-              </div>
+              {(item.latestEpisode || item.episode) && (
+                <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-[2px] bg-black/75 text-white text-[10px] font-bold">
+                  {item.latestEpisode || item.episode}
+                </div>
+              )}
             </div>
 
             <div className="p-2.5 sm:p-4 space-y-2 sm:space-y-3 flex-1 flex flex-col justify-between">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#46d369]">
-                    97% Phù hợp
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded-[2px] text-[9px] font-bold border border-gray-500 text-gray-300">
-                    {item.quality || "HD"}
-                  </span>
-                </div>
                 <h4 className="text-sm font-bold text-white group-hover:text-primaryRed transition-colors line-clamp-1">
                   {item.title}
                 </h4>
               </div>
-              <p className="text-xs text-[#d2d2d2] line-clamp-3 leading-relaxed max-sm:hidden">
-                {item.synopsis ||
-                  "Khám phá bộ anime hấp dẫn với chất lượng hình ảnh sắc nét và nội dung lôi cuốn."}
-              </p>
+              {item.synopsis && (
+                <p className="text-xs text-[#d2d2d2] line-clamp-3 leading-relaxed max-sm:hidden">
+                  {item.synopsis}
+                </p>
+              )}
             </div>
           </button>
         ))}

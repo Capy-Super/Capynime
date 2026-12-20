@@ -3,6 +3,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSearchQuery } from "@/core/queries";
+import { useSearchesStore } from "@/core/stores/searches";
 import { onBack } from "@/platform/back";
 import { useDebounce } from "@/shared/lib/useDebounce";
 
@@ -13,6 +14,7 @@ import { useDebounce } from "@/shared/lib/useDebounce";
  */
 export function useSearchBox() {
   const navigate = useNavigate();
+  const remember = useSearchesStore((s) => s.remember);
   const href = useLocation({ select: (location) => location.href });
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -22,7 +24,7 @@ export function useSearchBox() {
 
   const trimmed = query.trim();
   const debounced = useDebounce(trimmed, 350);
-  const { data, isFetching } = useSearchQuery(debounced);
+  const { data, isFetching, isError } = useSearchQuery(debounced);
 
   const close = useCallback(() => {
     setIsResultsOpen(false);
@@ -61,6 +63,7 @@ export function useSearchBox() {
     formRef,
     inputRef,
     results: data?.items ?? [],
+    isError,
     isWaiting: isFetching || debounced !== trimmed,
     showResults: isResultsOpen && trimmed.length > 0,
     type: (value: string) => {
@@ -71,6 +74,7 @@ export function useSearchBox() {
     submit: (e: React.FormEvent) => {
       e.preventDefault();
       if (!trimmed) return;
+      remember(trimmed);
       void navigate({ to: "/search", search: { q: trimmed } });
       close();
     },

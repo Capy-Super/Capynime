@@ -1,9 +1,10 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { Enhancer } from "@/features/player/engines/enhance";
-import type {
-  EnhanceSettings,
-  EnhanceState,
+import {
+  CINEMA_ENABLED,
+  type EnhanceSettings,
+  type EnhanceState,
 } from "@/features/player/engines/enhance/model";
 import { usePlayerStore } from "@/features/player/store";
 import { isNativeApp } from "@/platform/transport";
@@ -41,12 +42,12 @@ export function useEnhance(bridge: Bridge, video: RefObject<HTMLVideoElement | n
   // the player frame
   const { ready, sendEnhance, enhanced } = bridge;
   useEffect(() => {
-    if (local || !ready) return;
+    if (!CINEMA_ENABLED || local || !ready) return;
     setOutdated(false);
     sendEnhance({ surround, surroundMode, upscale, color, ...device() });
   }, [local, ready, sendEnhance, surround, surroundMode, upscale, color]);
   useEffect(() => {
-    if (local || !ready || enhanced) return;
+    if (!CINEMA_ENABLED || local || !ready || enhanced) return;
     const timer = setTimeout(() => setOutdated(true), ANSWER_MS);
     return () => clearTimeout(timer);
   }, [local, ready, enhanced]);
@@ -54,7 +55,7 @@ export function useEnhance(bridge: Bridge, video: RefObject<HTMLVideoElement | n
   // the app's own video
   useEffect(() => {
     const el = video.current;
-    if (!local || !el) return;
+    if (!CINEMA_ENABLED || !local || !el) return;
     let cancelled = false;
     void import("@/features/player/engines/enhance").then(({ createEnhancer }) => {
       if (cancelled) return;
@@ -75,7 +76,8 @@ export function useEnhance(bridge: Bridge, video: RefObject<HTMLVideoElement | n
   const state = local ? localState : enhanced?.error === "outdated" ? null : enhanced;
   const isOutdated = !local && (outdated || enhanced?.error === "outdated");
 
-  return { state, outdated: isOutdated, surround, surroundMode, upscale, color };
+  const active = surround || color || upscale !== "off";
+  return { state, active, outdated: isOutdated, surround, surroundMode, upscale, color };
 }
 
 export type EnhanceView = ReturnType<typeof useEnhance>;

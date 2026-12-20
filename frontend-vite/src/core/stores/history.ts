@@ -1,10 +1,18 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { HistoryItem, FavoriteItem } from "@/core/types/history";
+import type {
+  FavoriteItem,
+  HistoryItem,
+  ReminderItem,
+  WatchStatus,
+} from "@/core/types/history";
 
 interface HistoryStoreState {
   history: HistoryItem[];
   favorites: FavoriteItem[];
+  reminders: ReminderItem[];
+  setStatus: (slug: string, status: WatchStatus) => void;
+  toggleReminder: (item: Omit<ReminderItem, "addedAt">) => void;
   addToHistory: (item: Omit<HistoryItem, "updatedAt">) => void;
   removeFromHistory: (slug: string) => void;
   clearHistory: () => void;
@@ -44,6 +52,21 @@ export const useHistoryStore = create<HistoryStoreState>()(
     (set, get) => ({
       history: [],
       favorites: [],
+      reminders: [],
+
+      setStatus: (slug, status) =>
+        set(({ favorites }) => ({
+          favorites: favorites.map((f) =>
+            f.slug === slug ? { ...f, status } : f,
+          ),
+        })),
+
+      toggleReminder: ({ slug, title, poster }) =>
+        set(({ reminders }) => ({
+          reminders: reminders.some((r) => r.slug === slug)
+            ? reminders.filter((r) => r.slug !== slug)
+            : [{ slug, title, poster, addedAt: Date.now() }, ...reminders],
+        })),
 
       addToHistory: (item) => {
         set((state) => {

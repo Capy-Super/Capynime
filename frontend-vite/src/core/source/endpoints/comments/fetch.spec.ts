@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { configureCore } from "@/core/configure";
+import { parsers } from "@/core/source/endpoints/parsers";
 import { Login, Logout, Me, parseUser } from "@/core/source/endpoints/comments/fetch";
 import { md5 } from "@/core/source/md5";
 import { get, post } from "@/core/source/transport";
@@ -9,7 +11,14 @@ const signedIn = 'AvsComment.init({isLogin: true, userId: 12, userName: "viewer"
 const signedOut = "AvsComment.init({isLogin: false});";
 const response = (data: string) => ({ data, status: 200, url: "https://animevietsub.sale/", headers: {} });
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  configureCore({
+    transport: { version: "test", get: vi.fn(), post: vi.fn() },
+    // biome-ignore lint/suspicious/noExplicitAny: the parsers by name, as the worker runs them
+    parse: async (name, ...args) => (parsers[name] as any)(...args),
+  });
+});
 
 test("normal login uses a fresh CSRF token, handles attribute order/entities, and sends only the source password hash", async () => {
   vi.mocked(get).mockResolvedValue(response("<input value='a&amp;b' type='hidden' name='_csrf'>"));

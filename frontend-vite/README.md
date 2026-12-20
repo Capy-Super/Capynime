@@ -16,8 +16,8 @@ cd ../frontend-vite && pnpm i && pnpm dev      # http://localhost:4100
 `pnpm test` runs the specs, `pnpm lint` (Biome, errors only), `pnpm build` type-checks and builds,
 `pnpm analyze` writes `dist/stats.html`.
 
-Stack: Vite 8 (Rolldown) + React 19 with React Compiler (UI only: `src/apis` and `src/logic` are excluded in
-`vite.config.ts`, their `use*` helpers are not hooks), TanStack Query persisted to IndexedDB, Zustand,
+Stack: Vite 8 (Rolldown) + React 19 with React Compiler (UI only: the source layer, the platform adapters
+and the hls.js engine are excluded in `vite.config.ts`), TanStack Query persisted to IndexedDB, Zustand,
 TanStack Router with one lazy chunk per page and per form factor (`src/app/routes.tsx`), PWA shell via
 vite-plugin-pwa (web only; the Android app unregisters it).
 
@@ -25,13 +25,13 @@ vite-plugin-pwa (web only; the Android app unregisters it).
 
 Root directory `frontend-vite`. `vercel.json` pins pnpm 11.15.1, rewrites routes to `index.html` (paths with a
 dot are left alone, so a stale chunk 404s instead of coming back as HTML), caches `/assets` immutable and
-revalidates `index.html`/`sw.js`. Node >= 22.12 (`engines`). The production host must be in the extension
+revalidates `index.html`/`sw.js`. Node 24 on Vercel (`engines`: 22.12 up to 24). The production host must be in the extension
 allowlist.
 
 ## Icons
 
-`pnpm icons` makes every icon from `assets/app-icon.png`: `public/app-icon.png` (in-app logo), favicon, PWA and
-maskable icons, Android launcher icons and splash screens (`scripts/icons.mjs` + `pwa-assets.config.ts`).
+`pnpm icons` makes every icon from `assets/app-icon.png`: `public/logo.webp` (in-app logo), favicon, PWA and
+maskable icons, the extension's icons, Android launcher icons and splash screens (`scripts/icons.mjs` + `pwa-assets.config.ts`).
 
 ## Android app (no extension needed)
 
@@ -75,6 +75,17 @@ Two channels to the extension:
   CORS and the viewer's own cookies/IP are used.
 - A `#animevsub-vsub_extra` tag on a URL the page fetches itself (images, HLS segments): the extension sets the
   source `Referer` and adds CORS headers to the response.
+
+## When a page does not load
+
+- A failed load is always an error with a retry, never an empty page that gets cached (`core/anime-api.ts`,
+  `shared/ui/LoadError.tsx`). On a 403 the source wants its browser check passed: the viewer is sent to its page.
+- The watch page tries a broken episode once more by itself (`features/player/hooks/use-auto-retry.ts`), starting from
+  the title's page because the episode hashes expire.
+- Source requests wait until the extension has the Referer rules of the current host (`refererReady`).
+
+"CapyCinema" (upscaling, surround) is hidden: set `CINEMA_ENABLED` in `features/player/engines/enhance/model.ts` and in
+`../avs-helper-extension/manifest-v3/scripts/utils.ts` to bring it back.
 
 ## Known state (2026-10-23)
 

@@ -107,58 +107,6 @@ export function Sheet({
   );
 }
 
-const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-
-export function SpeedSheet({
-  rate,
-  onSelect,
-  onClose,
-  anchorX,
-  footer,
-}: {
-  rate: number;
-  onSelect: (rate: number) => void;
-  onClose: () => void;
-  anchorX?: number;
-  /** under the buttons, e.g. the playback switches */
-  footer?: React.ReactNode;
-}) {
-  return (
-    <Sheet
-      title="Tốc độ phát"
-      onClose={onClose}
-      anchorX={anchorX}
-      width="min(260px,60%)"
-    >
-      {(close) => (
-        <div className="grid grid-cols-4 gap-2 overflow-y-auto px-4 pb-[max(1rem,var(--inset-bottom))] pt-1 landscape:grid-cols-2">
-          {RATES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={value === rate}
-              onClick={() => {
-                onSelect(value);
-                close();
-              }}
-              className={cn(
-                "flex h-10 items-center justify-center gap-1 rounded-xl text-sm font-semibold transition active:scale-95",
-                value === rate
-                  ? "bg-white text-black"
-                  : "glass-button text-white",
-              )}
-            >
-              {value === rate && <Check aria-hidden className="h-4 w-4" />}
-              {value === 1 ? "Chuẩn" : `${value}x`}
-            </button>
-          ))}
-          {footer && <div className="col-span-full -mx-4">{footer}</div>}
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
 /** The player's levels, tallest first, with "Tự động" on top when the player has an automatic choice */
 export function QualitySheet({
   levels,

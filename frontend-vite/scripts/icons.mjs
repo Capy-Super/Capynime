@@ -43,7 +43,12 @@ async function artPng(size, file, { scale = 1, background = ART_BG, circle = fal
 }
 
 const jobs = [
-  framedPng(512, "public/app-icon.png"),
+  // shown at 36-96 px in the header and the launch intro: the 512 px PNG is 40 times the bytes
+  framedPng(512, "public/app-icon.png").then(() =>
+    sharp("public/app-icon.png").resize(288, 288).webp({ quality: 82 }).toFile("public/logo.webp")
+  ),
+  // the browser extension
+  ...[16, 32, 48, 128].map((size) => framedPng(size, `../avs-helper-extension/lib/assets/icon-${size}.png`)),
   // maskable: full bleed, the face well inside the 80 % safe circle
   artPng(512, "public/maskable-icon-512x512.png", { scale: 0.74 })
 ]
@@ -74,4 +79,4 @@ for (const [name, [w, h]] of Object.entries(portrait)) {
 jobs.push(splash(480, 320, `${res}/drawable/splash.png`))
 
 await Promise.all(jobs)
-console.log(`icons: public/app-icon.png + maskable + ${jobs.length - 2} Android images`)
+console.log(`icons: public/app-icon.png + maskable + ${jobs.length - 6} Android images`)

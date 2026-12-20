@@ -3,7 +3,7 @@
 import { PhimDetail } from "@/core/source/endpoints/detail/fetch";
 import { PhimIdChap } from "@/core/source/endpoints/episodes/fetch";
 import { Index } from "@/core/source/endpoints/home/fetch";
-import { Browse } from "@/core/source/endpoints/list/browse";
+import { Browse, Filters } from "@/core/source/endpoints/list/browse";
 import { TypeNormalValue } from "@/core/source/endpoints/list/fetch";
 import * as Account from "@/core/source/endpoints/account/fetch";
 import {
@@ -58,6 +58,12 @@ const image = (url?: string) =>
 const finite = (n?: number) =>
   typeof n === "number" && Number.isFinite(n) ? n : undefined;
 
+/** A score out of ten; some of the source's lists put a count of votes in its place */
+const score = (n?: number) =>
+  finite(n) !== undefined && (n as number) > 0 && (n as number) <= 10
+    ? n
+    : undefined;
+
 function toItem(post: TPost): AnimeItem {
   const poster = image(post.image);
   const episode =
@@ -74,7 +80,7 @@ function toItem(post: TPost): AnimeItem {
     episode,
     quality: post.quality || undefined,
     views: finite(post.views)?.toLocaleString("vi-VN"),
-    rating: finite(post.rate),
+    rating: score(post.rate),
     year: finite(post.year),
     genres: post.genre.map((g) => g.name),
     synopsis: post.description,
@@ -147,6 +153,17 @@ export const animeApi = {
 
   enrich,
 
+  getFilters: Filters,
+
+  // Any title of a list, every page of it being as likely
+  random: async (path: string): Promise<AnimeItem | undefined> => {
+    const any = (count: number) => Math.floor(Math.random() * count);
+    const first = await browse(path);
+    const page = 1 + any(first.totalPages);
+    const { items } = page === 1 ? first : await browse(path, page);
+    return items[any(items.length)];
+  },
+
   // The week's airing schedule: per day, each title with its air time ("15:30") and moment (ms, when known)
   getSchedule: async (): Promise<ScheduleDay[]> =>
     (await Schedule()).map(({ day, items }) => ({
@@ -205,11 +222,21 @@ export const animeApi = {
   getAnimeDetails: async (
     slug: string,
   ): Promise<{ success: boolean; data: AnimeDetail }> => {
+    let failure: { status?: number } | null = null;
     const [info, chapters] = await Promise.all([
       PhimDetail(slug),
-      // An upcoming title has no watch page yet
-      PhimIdChap(slug).catch(() => null),
+      PhimIdChap(slug).catch((error: { status?: number }) => {
+        failure = error ?? {};
+        return null;
+      }),
     ]);
+    // An upcoming title has no watch page yet. Any other failure must be an error: taken for "no episodes" it would
+    // be cached, and every reload would show a title without its player.
+    const noWatchPage =
+      !info.pathToView ||
+      (failure as { status?: number } | null)?.status === 404;
+    if (failure && !noWatchPage) throw failure;
+    if (!info.name) throw new Error("Trang phim của nguồn không có dữ liệu");
     const poster = image(info.image);
     const backdrop = image(info.banner || info.poster) || poster;
 
@@ -322,15 +349,22 @@ export const animeApi = {
 
   search: async (
     query: string,
-  ): Promise<{ success: boolean; items: AnimeItem[] }> => {
-    if (!query || !query.trim()) return { success: true, items: [] };
+    page = 1,
+  ): Promise<{ success: boolean } & BrowseResult> => {
+    if (!query || !query.trim())
+      return { success: true, items: [], page: 1, totalPages: 1 };
 
     const res = await TypeNormalValue(
       "tim-kiem",
       encodeURIComponent(query.trim()).replace(/%20/g, "+"),
-      1,
+      page,
       true,
     );
-    return { success: true, items: res.items.map(toItem) };
+    return {
+      success: true,
+      items: res.items.map(toItem),
+      page,
+      totalPages: Math.max(res.maxPage || 1, page),
+    };
   },
 };

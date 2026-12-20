@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { useSettingsStore } from "@/core/stores/settings";
 import { PhimDetail } from "@/core/source/endpoints/detail/fetch";
 import {
   type Art,
@@ -25,6 +26,8 @@ export function useHdArt(item?: Titled): Art | undefined {
     key ? artFor(key) : undefined,
   );
 
+  // the source's own small poster is all that is shown then
+  const saving = useSettingsStore((s) => s.dataSaver);
   const slug = item?.slug;
   const title = item?.title ?? "";
   const others = `${item?.subTitle ?? ""},${item?.originalTitle ?? ""}`;
@@ -42,5 +45,5 @@ export function useHdArt(item?: Titled): Art | undefined {
     });
   }, [key, slug, title, others, year]);
 
-  return art;
+  return saving ? undefined : art;
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { dayLabel, untilAir } from "@/features/schedule/model/schedule";
+import { untilAir } from "@/core/schedule";
+import { dayLabel } from "@/features/schedule/model/schedule";
 
 test("day headings become chips, today marked", () => {
   const now = new Date(2026, 9, 25, 12);

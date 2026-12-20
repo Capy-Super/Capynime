@@ -1,9 +1,13 @@
 import {
+  type QueryClient,
   queryOptions,
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
 import { animeApi } from "@/core/anime-api";
+import { nextAiring } from "@/core/schedule";
+import { forgetTitle } from "@/core/source/cached";
+import { retryUnlessRefused } from "@/core/source/refused";
 import type { AnimeItem, HomeDataResponse } from "@/core/types/anime";
 
 export const QUERY_KEYS = {
@@ -22,12 +26,18 @@ export const detailQuery = (slug: string) =>
     staleTime: 10 * 60 * 1000,
   });
 
+/** The title asked again from the source, past every cache: the episode hashes in it expire */
+export function refreshDetail(client: QueryClient, slug: string) {
+  forgetTitle(slug);
+  return client.fetchQuery({ ...detailQuery(slug), staleTime: 0 });
+}
+
 export const streamQuery = (hash: string, id: string, play: string) =>
   queryOptions({
     queryKey: QUERY_KEYS.STREAM(hash, id, play),
     queryFn: () => animeApi.getStreamUrl(hash, id, play),
     staleTime: 15 * 60 * 1000,
-    retry: 2,
+    retry: retryUnlessRefused(2),
   });
 
 export const searchQuery = (query: string) =>
@@ -55,7 +65,8 @@ export function useHomeQuery() {
       }
       return home;
     },
-    placeholderData: () => {
+    // as data already out of date: it is refreshed at once, and still there when that fails
+    initialData: () => {
       try {
         return (
           (JSON.parse(
@@ -66,6 +77,7 @@ export function useHomeQuery() {
         return undefined;
       }
     },
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
@@ -113,6 +125,19 @@ export function useSearchQuery(query: string) {
   });
 }
 
+/** Every page of a search, one more each time the viewer nears the end (the search page) */
+export function useSearchPages(query: string) {
+  return useInfiniteQuery({
+    queryKey: ["anime", "search-all", query] as const,
+    queryFn: ({ pageParam }) => animeApi.search(query, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last, all) =>
+      all.length < last.totalPages ? all.length + 1 : undefined,
+    enabled: Boolean(query),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
 // 5b. Navigation menu from the source site (changes rarely, so keep it for an hour)
 export function useMenuQuery() {
   return useQuery({
@@ -130,6 +155,22 @@ export const scheduleQuery = queryOptions({
   queryFn: () => animeApi.getSchedule(),
   staleTime: 15 * 60 * 1000,
 });
+
+/** The source's filter form (Explore) */
+export function useFiltersQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: ["anime", "filters"] as const,
+    queryFn: () => animeApi.getFilters(),
+    staleTime: 24 * 60 * 60 * 1000,
+    enabled,
+  });
+}
+
+/** When the next episode of a title airs (ms), if the week's schedule has it */
+export function useNextAiring(slug: string | undefined) {
+  const { data } = useQuery({ ...scheduleQuery, enabled: Boolean(slug) });
+  return slug && data ? nextAiring(data, slug) : undefined;
+}
 
 export function useScheduleQuery() {
   return useQuery(scheduleQuery);

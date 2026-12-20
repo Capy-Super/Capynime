@@ -12,8 +12,10 @@ import { lazy, Suspense } from "react";
 import { useHomeQuery } from "@/core/queries";
 import type { AnimeItem, HomeDataResponse } from "@/core/types/anime";
 import { type ExploreSearch, LazyShelf, MovieShelf } from "@/features/browse";
+import { TasteShelf } from "@/features/home/components/TasteShelf";
 import { InfoModal } from "@/features/title";
 import { useFormFactor } from "@/shared/lib/form-factor";
+import { LoadError } from "@/shared/ui/LoadError";
 import { HomeSkeleton } from "@/shared/ui/skeletons";
 
 // the hero and the ranked list differ by form factor: each form loads only its own chunk
@@ -78,14 +80,25 @@ const SHELVES: ShelfConfig[] = [
 ];
 
 export default function HomePage() {
-  const { data: res, isLoading } = useHomeQuery();
+  const { data: res, error, refetch, isFetching } = useHomeQuery();
   const formFactor = useFormFactor();
 
-  if (isLoading) return <HomeSkeleton />;
+  // no data is not a failure yet: on a reload the stored copy takes a moment to come out of IndexedDB
+  if (!res && !error) return <HomeSkeleton />;
+  if (!res)
+    return (
+      <LoadError
+        className="mx-4 my-20 sm:mx-auto"
+        title="Chưa tải được trang chủ"
+        error={error}
+        onRetry={() => void refetch()}
+        busy={isFetching}
+      />
+    );
 
   // the ranked list: this season, else the featured titles, else the latest
   const ranked =
-    [res?.topSlider, res?.featured, res?.latest].find(
+    [res.topSlider, res.featured, res.latest].find(
       (list) => list && list.length > 0,
     ) ?? [];
   const Top = formFactor === "mobile" ? MobileTop : DesktopTop;
@@ -98,8 +111,7 @@ export default function HomePage() {
 
       {/* MovieShelf renders nothing when its list is empty */}
       <div className="space-y-2 relative z-20">
-        {res &&
-          SHELVES.map((shelf) =>
+        {SHELVES.map((shelf) =>
             shelf.path ? (
               <LazyShelf
                 key={shelf.key}
@@ -118,6 +130,7 @@ export default function HomePage() {
               />
             ),
           )}
+        <TasteShelf />
       </div>
 
       <InfoModal />

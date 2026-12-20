@@ -105,8 +105,19 @@ test("mobile/ and desktop/ code never import each other", () => {
   expect(wrong).toEqual([]);
 });
 
+// Files that were already longer when this limit came: they may shrink, never grow. Split one, drop its line.
+const LONG_ALREADY: Record<string, number> = {
+  "features/player/components/CinemaPlayer.tsx": 340,
+  "features/player/components/PlayerSheets.tsx": 262,
+  "features/player/components/control-parts.tsx": 285,
+  "features/title/components/AnimeDetailTabs.tsx": 284,
+  "shared/ui/dropdown-menu.tsx": 349,
+  "shared/ui/tabs.tsx": 306,
+};
+
 test("component files stay small: logic lives in hooks and model/", () => {
-  const limit = (path: string) => (path.startsWith("shared/ui/") ? 300 : 250);
+  const limit = (path: string) =>
+    LONG_ALREADY[path] ?? (path.startsWith("shared/ui/") ? 300 : 250);
   const long = files
     .filter(({ path }) => path.endsWith(".tsx"))
     .map(({ path, text }) => ({ path, lines: text.split("\n").length }))

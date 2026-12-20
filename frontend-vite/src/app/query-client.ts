@@ -2,6 +2,8 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { QueryClient } from "@tanstack/react-query";
 import { del, get, set } from "idb-keyval";
 
+import { retryUnlessRefused } from "@/core/source/refused";
+
 const DAY = 24 * 60 * 60 * 1000;
 const PRIVATE = new Set(["account", "notifications", "my-comments"]);
 
@@ -11,7 +13,7 @@ export const queryClient = new QueryClient({
       staleTime: 60 * 1000,
       gcTime: DAY,
       refetchOnWindowFocus: false,
-      retry: 1,
+      retry: retryUnlessRefused(1),
     },
   },
 });
@@ -23,8 +25,9 @@ export const persistOptions = {
     key: "capynime-query-cache",
   }),
   maxAge: DAY,
-  // bump to drop every persisted cache (v2.1: empty home pages persisted by v2.0; v2.2: details gained metadata/gallery)
-  buster: "v2.2",
+  // bump to drop every persisted cache (v2.1: empty home pages persisted by v2.0; v2.2: details gained metadata/gallery;
+  // v2.3: details whose episode list had failed to load were kept as titles without episodes)
+  buster: "v2.3",
   dehydrateOptions: {
     // stream links are tied to a session and expire: never replay them
     shouldDehydrateQuery: (query: {

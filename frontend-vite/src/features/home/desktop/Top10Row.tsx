@@ -9,7 +9,7 @@ import { LazyImage, useUIStore } from "@/features/title";
 const SLOPE_DOWN = "url(#rank-card-slope-down)";
 const SLOPE_UP = "url(#rank-card-slope-up)";
 const ARROW =
-  "absolute top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white shadow-2xl opacity-0 transition-[opacity,background-color] duration-300 hover:bg-primaryRed group-hover/top10:opacity-100";
+  "absolute top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white shadow-2xl opacity-0 transition-[opacity,background-color] duration-300 focus-visible:opacity-100 [@media(hover:none)]:hidden hover:bg-primaryRed group-hover/top10:opacity-100";
 const GOLD = "linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%)";
 const GLASS =
   "linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.06) 100%)";
@@ -101,10 +101,7 @@ export function Top10Row({ items }: { items: AnimeItem[] }) {
 
                   <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
                     <span className="rounded border border-white/15 bg-[#202020]/95 px-2 py-0.5 text-[10px] font-bold text-gray-200 shadow-sm">
-                      PĐ. {episode || "Full"}
-                    </span>
-                    <span className="rounded border border-emerald-400/30 bg-emerald-600/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                      TM. {episode || "HD"}
+                      {episode ? `Tập ${episode}` : "Trọn bộ"}
                     </span>
                   </div>
                 </div>

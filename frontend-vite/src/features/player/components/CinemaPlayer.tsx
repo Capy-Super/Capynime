@@ -1,4 +1,3 @@
-import { AlertCircle, RotateCw } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { formatEpisodeName } from "@/core/format";
@@ -10,23 +9,23 @@ import {
   StreamHint,
   WeakNetworkHint,
 } from "@/features/player/components/PlayerOverlays";
-import { EnhanceSheet } from "@/features/player/components/EnhanceSheet";
-import { PlaybackToggles } from "@/features/player/components/PlaybackToggles";
+import { PlayerError } from "@/features/player/components/PlayerError";
 import {
-  EpisodeSheet,
-  QualitySheet,
-  SpeedSheet,
-} from "@/features/player/components/PlayerSheets";
+  ActiveSheet,
+  type SheetKind,
+} from "@/features/player/components/ActiveSheet";
+import { CINEMA_ENABLED } from "@/features/player/engines/enhance/model";
+import { useAutoRetry } from "@/features/player/hooks/use-auto-retry";
 import { useEnhance } from "@/features/player/hooks/use-enhance";
 import {
   type SessionOptions,
   usePlayerSession,
 } from "@/features/player/hooks/use-player-session";
 import { useQuality } from "@/features/player/hooks/use-quality";
+import { useSleepTimer } from "@/features/player/hooks/use-sleep-timer";
 import { usePlayerStore } from "@/features/player/store";
 import { useFormFactor } from "@/shared/lib/form-factor";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
 
 // the controls differ by form factor: each loads only its own set
 const TouchControls = lazy(
@@ -42,6 +41,8 @@ interface CinemaPlayerProps extends SessionOptions {
   sources?: StreamSource[];
   /** The stream could not be resolved at all (request to the source failed) */
   failed?: boolean;
+  /** ...because the source wants its browser check passed first */
+  refused?: boolean;
   title: string;
   episodeName: string;
   onSelectEpisode?: (
@@ -56,6 +57,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
     embedUrl,
     sources,
     failed,
+    refused,
     title,
     episodeName,
     episodes,
@@ -72,7 +74,9 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
   const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
   const toggleTheaterMode = usePlayerStore((s) => s.toggleTheaterMode);
   const autoPlayNext = usePlayerStore((s) => s.autoPlayNext);
+  const setAutoPlayNext = usePlayerStore((s) => s.setAutoPlayNext);
   const setSpeed = usePlayerStore((s) => s.setSpeed);
+  const setSleep = usePlayerStore((s) => s.setSleep);
   // "Thử lại" loads the frame again (and asks the source for the stream again)
   const [attempt, setAttempt] = useState(0);
   const retry = () => {
@@ -83,9 +87,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [brightness, setBrightness] = useState(1);
-  const [sheet, setSheet] = useState<
-    "speed" | "episodes" | "quality" | "enhance" | null
-  >(null);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [anchorX, setAnchorX] = useState(0);
 
   const session = usePlayerSession(
@@ -94,11 +96,19 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
     attempt,
   );
   const { state, bridge, isFullscreen } = session;
+  const setRate = (rate: number) => {
+    bridge.send("rate", rate);
+    setSpeed(rate);
+  };
+  const { stopAfterEpisode } = useSleepTimer(() => {
+    bridge.send("pause");
+    videoRef.current?.pause();
+  }, props.progressKey);
   const quality = useQuality({ ...bridge, state }, props.progressKey);
   const source = embedUrl ? undefined : sources?.[0];
   const enhance = useEnhance(bridge, videoRef, Boolean(source));
 
-  // (re)mount the stream whenever the source changes; hls.js and the decryptor load only for this path
+  // (re)mount the stream whenever the source changes or is tried again; hls.js and the decryptor load only for this path
   // biome-ignore lint/correctness/useExhaustiveDependencies: the source is identified by its file and type
   useEffect(() => {
     setIsLoading(true);
@@ -122,9 +132,21 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
       cancelled = true;
       cleanup?.();
     };
-  }, [embedUrl, source?.file, source?.type]);
+  }, [embedUrl, source?.file, source?.type, attempt]);
 
-  const showError = hasError || failed || session.problem === "error";
+  const showError = useAutoRetry(
+    hasError ||
+      Boolean(failed) ||
+      session.problem === "error" ||
+      session.problem === "no-video",
+    props.progressKey,
+    retry,
+    refused,
+  );
+  // the frame's page is there before its video is (and an error page of the CDN loads fine too)
+  const waiting =
+    isLoading ||
+    Boolean(embedUrl && bridge.ready && !state && bridge.resumeOffer === null);
   const Controls = formFactor === "mobile" ? TouchControls : DesktopControls;
   const openSheet = (kind: NonNullable<typeof sheet>) => (x: number) => {
     setAnchorX(x);
@@ -154,7 +176,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
             "!fixed !inset-0 z-[100] !m-0 !aspect-auto !h-auto !w-auto !max-w-none",
         )}
       >
-        {isLoading && !showError && (
+        {waiting && !showError && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black">
             <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-primaryRed" />
             <p className="text-sm text-gray-300">Đang tải video...</p>
@@ -162,28 +184,11 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
         )}
 
         {showError && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black p-6 text-center">
-            <AlertCircle className="h-14 w-14 text-primaryRed" />
-            <div>
-              <h4 className="text-lg font-bold text-white">
-                Không tải được nguồn phát
-              </h4>
-              <p className="mt-1 max-w-md text-sm text-gray-400">
-                Bấm tải lại để thử lấy lại nguồn phát.
-              </p>
-            </div>
-            {onRefresh && (
-              <Button
-                variant="unstyled"
-                size="unstyled"
-                onClick={retry}
-                className="h-10 rounded-full bg-white px-6 font-semibold text-black hover:bg-white/90"
-              >
-                <RotateCw className="mr-2 h-4 w-4" />
-                Tải lại video
-              </Button>
-            )}
-          </div>
+          <PlayerError
+            refused={refused}
+            problem={`${session.problem ?? (failed ? "stream" : "video")} ${bridge.error ?? ""}`.trim()}
+            onRetry={onRefresh ? retry : undefined}
+          />
         )}
 
         {embedUrl && !showError && (
@@ -218,6 +223,8 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
               brightness={brightness}
               onBrightness={setBrightness}
               onOpenSpeed={openSheet("speed")}
+              onRate={setRate}
+              onSkip={session.skip?.onSkip}
               isTheater={isTheaterMode}
               onToggleTheater={toggleTheaterMode}
               onOpenEpisodes={
@@ -225,10 +232,11 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
                   ? openSheet("episodes")
                   : undefined
               }
-              enhance={{
-                active: enhance.surround || enhance.color || enhance.upscale !== "off",
-                onOpen: openSheet("enhance"),
-              }}
+              enhance={
+                CINEMA_ENABLED
+                  ? { active: enhance.active, onOpen: openSheet("enhance") }
+                  : undefined
+              }
               quality={
                 quality.levels
                   ? { label: quality.label, onOpen: openSheet("quality") }
@@ -266,7 +274,11 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
                 : "Tập tiếp"
             }
             ended={state.ended}
-            autoPlay={autoPlayNext}
+            autoPlay={autoPlayNext && !stopAfterEpisode}
+            onAutoPlay={(on) => {
+              setAutoPlayNext(on);
+              if (on && stopAfterEpisode) setSleep(null);
+            }}
             onPlay={onNextEpisode}
             onDismiss={session.dismissNextUp}
           />
@@ -281,43 +293,18 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
           />
         )}
 
-        {sheet === "speed" && state && (
-          <SpeedSheet
-            anchorX={anchorX}
-            rate={state.rate}
-            onSelect={(rate) => {
-              bridge.send("rate", rate);
-              setSpeed(rate);
-            }}
-            footer={<PlaybackToggles />}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {sheet === "quality" && quality.levels && (
-          <QualitySheet
-            anchorX={anchorX}
-            levels={quality.levels}
-            pref={quality.pref}
-            onSelect={quality.choose}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {sheet === "enhance" && (
-          <EnhanceSheet
-            view={enhance}
-            anchorX={anchorX}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {sheet === "episodes" && episodes && onSelectEpisode && (
-          <EpisodeSheet
-            anchorX={anchorX}
-            episodes={episodes}
-            currentId={currentEpisodeId}
-            onSelect={onSelectEpisode}
-            onClose={() => setSheet(null)}
-          />
-        )}
+        <ActiveSheet
+          kind={sheet}
+          anchorX={anchorX}
+          onClose={() => setSheet(null)}
+          rate={state?.rate}
+          onRate={setRate}
+          quality={quality}
+          enhance={enhance}
+          episodes={episodes}
+          currentEpisodeId={currentEpisodeId}
+          onSelectEpisode={onSelectEpisode}
+        />
 
         {/* biome-ignore lint/a11y/useMediaCaption: the streams are hardsubbed, there is no caption track */}
         <video
@@ -342,7 +329,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
             }
           }}
           onEnded={() => {
-            if (autoPlayNext && hasNextEpisode && onNextEpisode)
+            if (autoPlayNext && !stopAfterEpisode && hasNextEpisode && onNextEpisode)
               onNextEpisode();
           }}
         />

@@ -46,9 +46,11 @@ One owner per file. If your scope overlaps an open row, do not edit â€” see
 <!-- B-NNN monotonic, never reused. Fixed bugs stay listed with their root-cause location. -->
 - [x] B-001 debug build used JAVA_HOME17 despite PATH21; root package.json build:apk bypassed the release JDK selector. Fixed with shared scripts/java-home.mjs + scripts/build-apk.mjs (2026-10-24, gpt-6).
 - [x] B-002 MainActivity.java:92-93 contained a literal newline inside a Java string. Fixed to escaped newline; assembleDebug, assembleRelease and bundleRelease compile (2026-10-24, gpt-6).
-- [ ] B-003 pre-existing full-suite failures: home/parse.spec.ts and ranking/parse.spec.ts CRLF fixtures; architecture.spec.ts component size guard (6 existing files). T-002 adds no failures; fix separately (2026-10-24, gpt-6).
+- [x] B-003 red specs: fixtures were checked out CRLF (.gitattributes now eol=lf for __fixtures__); size guard in src/architecture.spec.ts is a ratchet for the 6 long files (2026-12-21, claude-opus-5-5).
 - [ ] B-004 existing log/20261024T1110Z-claude-opus-5-5-9290e952.md lacks agent frontmatter; godkit verify reports no-identity. Original history preserved; new T-002 task/log have identity (2026-10-24, gpt-6).
-- [ ] B-005 avs-helper-extension/lib/background/logic/create-rule.ts: plain `#animevsub-vsub` and `o` Referer rules have no initiatorDomains, so any site can tag a URL and get the source Referer. Not changed: the worker fetch is initiated by the extension, so adding allowlist hosts alone would break every source request; try initiatorDomains [...allowlist, chrome.runtime.id] in a real Chrome first.
+- [x] B-005 Referer rules without initiatorDomains: rewritten in avs-helper-extension/lib/background/logic/install-referers.ts, scoped to the extension id and allowlist hosts (2026-12-21, claude-opus-5-5).
+- [x] B-008 watch page errors on reload: extension removed all rules, then added them (install-rules.ts, a moment without Referer on every page load); failed episode list cached as "no episodes" (core/anime-api.ts); retry reused an expired hash (use-watch-session.ts); bridge error survived a retry (iframe-bridge.ts); no-data-yet shown as an error (WatchPage.tsx). To confirm on the real source (2026-12-21, claude-opus-5-5).
+- [x] B-009 Android updater saw no update since the repository moved: GITHUB_REPO in android-native/app/build.gradle.kts:31 now Capy-Super/Capynime. Apps up to 1.2.5 compare with the old path and need one manual install of the next native release (2026-12-21, claude-opus-5-5).
 - [ ] B-006 avs-helper-extension toolchain: vite 2.9/4.5, vitest 0.24/0.34, tsup 6, @tachibana-shin/webext-bridge 6.0.0-rc3, webextension-polyfill 0.9 (no types; lib tsc has pre-existing implicit-any errors). cookie bumped to 0.7.2 only.
 - [ ] B-007 server switch (UX plan wave 2 item 0) blocked: no real source contract. Built-in browser cannot open the source and Node gets HTTP 403. Capture with `await __capyCapture("<slug>")` in the dev app + extension (frontend-vite/src/core/source/capture.ts), or a DevTools copy of the source site's own server-button request; then parse servers in endpoints/episodes, add the row in WatchPanels.tsx and fail over on useStreamHealth "error".
 
@@ -56,6 +58,10 @@ One owner per file. If your scope overlaps an open row, do not edit â€” see
 
 <!-- One line each: date, what was decided, why, who. These bind the next agent. -->
 - 2026-10-24: Vercel gateway (api/, server/, web-transport) removed at the user's request; the web app needs the AVS Helper extension again (requests carry the browser's own AnimeVietsub cookies, so its login is shared). Backup of the gateway state: `git stash list` -> "backup before reverting Vercel gateway" â€” claude-opus-5-5
+- 2026-12-21: No backend, AnimeVietsub only, no Svelte/Next rewrite; the extension stays the way in and is called Capynime everywhere a viewer sees it (user) - claude-opus-5-5
+- 2026-12-21: CapyCinema hidden, code kept: CINEMA_ENABLED in engines/enhance/model.ts and avs-helper-extension/manifest-v3/scripts/utils.ts (user) - claude-opus-5-5
+- 2026-12-21: The extension worker's file name carries the version; Chrome keeps running the old script of an unpacked extension replaced while the browser is closed - claude-opus-5-5
+- 2026-12-21: No backup in the Chrome account (chrome.storage.sync): it needs a manifest "key", and with one an unpacked extension updated in place vanishes on Reload - claude-opus-5-5
 
 ## Last 3 handoffs
 

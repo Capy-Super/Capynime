@@ -3,14 +3,12 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  type ErrorComponentProps,
   lazyRouteComponent,
-  useRouter,
 } from "@tanstack/react-router";
-import { CircleAlert, RotateCw } from "lucide-react";
 
 import { AppShell } from "@/app/AppShell";
 import { NotFoundPage } from "@/app/NotFoundPage";
+import { RouteError } from "@/app/RouteError";
 import { queryClient } from "@/app/query-client";
 import { navKind } from "@/app/routes";
 import { pickEpisode } from "@/core/player/pick-episode";
@@ -66,32 +64,6 @@ async function prefetchWatch(client: QueryClient, slug: string, ep?: string) {
     );
 }
 
-function RouteError({ error, reset }: ErrorComponentProps) {
-  const router = useRouter();
-  return (
-    <div className="mx-auto my-20 max-w-xl space-y-4 rounded-3xl border border-white/10 bg-[#10121A] p-8 text-center">
-      <CircleAlert className="mx-auto h-14 w-14 text-primaryRed" aria-hidden />
-      <h2 className="text-xl font-bold text-white">Trang này chưa tải được</h2>
-      <p className="text-sm text-gray-400">
-        {error instanceof Error
-          ? error.message
-          : "Kiểm tra kết nối rồi thử lại."}
-      </p>
-      <button
-        type="button"
-        onClick={() => {
-          reset();
-          void router.invalidate();
-        }}
-        className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black"
-      >
-        <RotateCw className="h-4 w-4" aria-hidden />
-        Thử lại
-      </button>
-    </div>
-  );
-}
-
 // ---- routes ----------------------------------------------------------------------------------------------------
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -139,9 +111,11 @@ const watchRoute = createRoute({
   path: "/watch",
   validateSearch: (
     search: Record<string, unknown>,
-  ): { slug: string; ep?: string } => ({
+  ): { slug: string; ep?: string; t?: string } => ({
     slug: text(search.slug) ?? "",
     ep: text(search.ep),
+    // a shared moment, in seconds (features/player/hooks/use-watch-session.ts)
+    t: text(search.t),
   }),
   loaderDeps: ({ search }) => ({ slug: search.slug, ep: search.ep }),
   loader: ({ context, deps, preload }) => {
@@ -159,6 +133,8 @@ const devicePage = <Path extends string>(
   createRoute({ getParentRoute: () => rootRoute, path, component: lazyRouteComponent(load) });
 const historyRoute = devicePage("/history", () => import("@/features/library/HistoryPage"));
 const favoritesRoute = devicePage("/favorites", () => import("@/features/library/FavoritesPage"));
+const remindersRoute = devicePage("/reminders", () => import("@/features/library/RemindersPage"));
+const statsRoute = devicePage("/stats", () => import("@/features/library/StatsPage"));
 const settingsRoute = devicePage("/settings", () => import("@/features/library/SettingsPage"));
 
 const scheduleRoute = createRoute({
@@ -200,6 +176,8 @@ const routeTree = rootRoute.addChildren([
   watchRoute,
   historyRoute,
   favoritesRoute,
+  remindersRoute,
+  statsRoute,
 ]);
 
 export const router = createRouter({

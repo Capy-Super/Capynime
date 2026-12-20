@@ -19,3 +19,6 @@
 .agent/MAP.md     -merge
 .agent/SKILLS.md  -merge
 # godkit:end
+
+# the parser specs compare text against these byte for byte: no CRLF on Windows checkouts
+frontend-vite/src/core/source/endpoints/__fixtures__/** text eol=lf

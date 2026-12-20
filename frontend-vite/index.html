@@ -10,9 +10,9 @@
     <link rel="icon" href="/pwa-64x64.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <!-- the launch intro's first frame (below) -->
-    <link rel="preload" as="image" href="/app-icon.png" />
-    <!-- the CDN serving the embedded player and its segments -->
-    <link rel="preconnect" href="https://stream.googleapiscdn.com" />
+    <link rel="preload" as="image" href="/logo.webp" />
+    <!-- the sharp covers; the player's host is connected to when a title is opened (platform/preconnect.ts) -->
+    <link rel="preconnect" href="https://s4.anilist.co" />
   </head>
   <body class="bg-[#141414] text-white min-h-screen antialiased selection:bg-primaryRed selection:text-white">
     <!-- refraction for .glass on Chromium (globals.css, html[data-liquid]) -->
@@ -29,10 +29,11 @@
          Plain HTML/CSS so it is on screen before the app's code arrives (and hides that load). It must stay
          smooth while that code loads and the home page renders underneath, so only transform, opacity and one
          filter animate (the compositor runs those without the busy main thread); glows are static, and the
-         font is the system one, so no web font swaps in mid-animation. Once per launch, never with reduced motion. -->
+         font is the system one, so no web font swaps in mid-animation. Once per launch in the Android app; on the web
+         once a day and at twice the speed. Never with reduced motion. -->
     <div id="intro" aria-hidden="true">
       <div class="intro-logo">
-        <img class="intro-icon" src="/app-icon.png" alt="" />
+        <img class="intro-icon" src="/logo.webp" alt="" />
         <div class="intro-word">
           <span>Capy</span><span class="red">nime</span>
           <i class="intro-wipe"></i>
@@ -159,17 +160,25 @@
           } catch (e) {}
         }
         try {
-          if (sessionStorage.getItem("capynime-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches)
+          var seen = native ? sessionStorage : localStorage
+          var today = native ? "1" : new Date().toDateString()
+          if (seen.getItem("capynime-intro") === today || matchMedia("(prefers-reduced-motion: reduce)").matches)
             return intro.remove()
-          sessionStorage.setItem("capynime-intro", "1")
+          seen.setItem("capynime-intro", today)
         } catch (e) {}
         root.classList.add("intro-on")
+        // the same animation, played faster: the page is ready long before its full length on the web
+        var speed = native ? 1 : 2
+        if (speed > 1 && document.getAnimations)
+          document.getAnimations().forEach(function (animation) {
+            animation.playbackRate = speed
+          })
         function play() {
           root.classList.remove("intro-wait")
           setTimeout(function () {
             intro.remove()
             root.classList.remove("intro-on")
-          }, 2300)
+          }, 2300 / speed)
         }
         // the intro holds its first frame while the splash fades over it, then plays from the start
         if (native) {
