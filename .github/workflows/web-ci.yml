@@ -1,0 +1,50 @@
+name: Web and extension checks
+
+on:
+  pull_request:
+    paths: ['frontend-vite/**', 'avs-helper-extension/**', '.github/workflows/web-ci.yml']
+  push:
+    branches: [main]
+    paths: ['frontend-vite/**', 'avs-helper-extension/**', '.github/workflows/web-ci.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, lint, test, build]
+    name: web ${{ matrix.check }}
+    defaults:
+      run:
+        working-directory: frontend-vite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npx -y pnpm@11.15.1 install --frozen-lockfile
+      - run: npx -y pnpm@11.15.1 ${{ matrix.check }}
+
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: avs-helper-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npx -y pnpm@11.15.1 install --frozen-lockfile
+      - run: npx -y pnpm@11.15.1 test
+      - run: npx -y pnpm@11.15.1 --filter ./manifest-v3 build
