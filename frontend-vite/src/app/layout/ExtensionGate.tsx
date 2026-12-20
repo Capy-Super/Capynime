@@ -8,7 +8,7 @@ import { type Device, deviceOf } from "@/app/layout/device";
 export const MIN_EXTENSION_VERSION = "1.0.48";
 // published by .github/workflows/extension-release.yml; GitHub searches release titles ("Capynime Extension x.y.z"),
 // not tags
-const RELEASES = "https://github.com/CodeForFee/anime-cinema-vite/releases";
+const RELEASES = "https://github.com/Capy-Super/Capynime/releases";
 const DOWNLOAD_URL = `${RELEASES}?q=Capynime+Extension&expanded=true`;
 // the repo's latest release is always the Android app's
 const APK_URL = `${RELEASES}/latest`;

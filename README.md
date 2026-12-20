@@ -6,7 +6,7 @@
 
 **A fast, clean client for watching Vietsub anime. No backend, no accounts.**
 
-[Download for Android](https://github.com/CodeForFee/anime-cinema-vite/releases/latest)
+[Download for Android](https://github.com/Capy-Super/Capynime/releases/latest)
 &nbsp;·&nbsp;
 [Architecture](#architecture)
 &nbsp;·&nbsp;
@@ -50,7 +50,7 @@ It ships in two forms that share one code base:
 | Form | How requests are made | Install |
 |---|---|---|
 | Web app (PWA) | Through the **Capynime** browser extension | Open the site with the extension loaded |
-| Android app | Through Capacitor's native HTTP stack | Install the APK from [Releases](https://github.com/CodeForFee/anime-cinema-vite/releases/latest) |
+| Android app | Through Capacitor's native HTTP stack | Install the APK from [Releases](https://github.com/Capy-Super/Capynime/releases/latest) |
 
 ## Features
 
@@ -202,7 +202,7 @@ hosts in its allowlist (see [Configuration](#configuration)).
 
 ## Android app
 
-Download the latest `.apk` from [Releases](https://github.com/CodeForFee/anime-cinema-vite/releases/latest) and
+Download the latest `.apk` from [Releases](https://github.com/Capy-Super/Capynime/releases/latest) and
 install it. No extension is needed. Android warns about any APK installed outside Google Play; that is expected for
 sideloading. If an install fails, the copy already on the phone is usually signed with a different key: uninstall
 it and install again.
