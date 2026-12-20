@@ -3,7 +3,7 @@ import type { Manifest } from "webextension-polyfill"
 import Yaml from "yaml"
 
 import type PkgType from "../package.json"
-import { isDev, port, r } from "../scripts/utils"
+import { CINEMA_ENABLED, isDev, port, r, workerFile } from "../scripts/utils"
 
 export async function getManifest() {
   const pkg = (await fs.readJSON(r("package.json"))) as typeof PkgType
@@ -18,14 +18,22 @@ export async function getManifest() {
     // world: "MAIN" content scripts need 111, AbortSignal.any in the worker 116
     minimum_chrome_version: "116",
     background: {
-      service_worker: "./dist/background/index.mjs"
+      service_worker: `./dist/${workerFile(pkg.version)}.mjs`
     },
     icons: {
       16: "./assets/icon-512.png",
       48: "./assets/icon-512.png",
       128: "./assets/icon-512.png"
     },
-    permissions: ["cookies", "declarativeNetRequest", "storage"],
+    action: {
+      default_title: "Mở Capynime",
+      default_icon: "./assets/icon-512.png"
+    },
+    permissions: ["declarativeNetRequest", "storage"],
+    declarative_net_request: {
+      rule_resources: [{ id: "fixed", enabled: true, path: "rules.json" }]
+    },
+    // every host: the source changes its domain every few weeks, and a pattern cannot say "animevietsub.*"
     host_permissions: ["*://*/*"],
     content_scripts: [
       {
@@ -34,7 +42,6 @@ export async function getManifest() {
             return [`http://${host}/*`, `https://${host}/*`]
           })
           .flat(1),
-        all_frames: true,
         run_at: "document_start",
         js: ["./dist/contentScripts/index.global.js"]
       },
@@ -46,7 +53,10 @@ export async function getManifest() {
         all_frames: true,
         run_at: "document_start",
         world: "MAIN",
-        js: ["./assets/player-enhance.js", "./assets/player-bridge.js"]
+        js: [
+          ...(CINEMA_ENABLED ? ["./assets/player-enhance.js"] : []),
+          "./assets/player-bridge.js"
+        ]
       }
     ] as Manifest.WebExtensionManifest["content_scripts"],
     content_security_policy: {

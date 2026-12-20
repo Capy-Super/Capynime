@@ -4,7 +4,8 @@ import fs from "fs/promises"
 import { defineConfig } from "tsup"
 import Yaml from "yaml"
 
-import { isDev } from "./scripts/utils"
+import { version } from "./package.json"
+import { isDev, workerFile } from "./scripts/utils"
 
 export default defineConfig(() => ({
   esbuildPlugins: [{
@@ -21,7 +22,7 @@ export default defineConfig(() => ({
     }
   }],
   entry: {
-    "background/index": "./src/background/index.ts",
+    [workerFile(version)]: "./src/background/index.ts",
     ...(isDev ? { mv3client: "./scripts/client.ts" } : {})
   },
   outDir: "extension/dist",

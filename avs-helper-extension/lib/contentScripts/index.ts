@@ -1,104 +1,72 @@
 /* eslint-disable no-undef */
-
-import { sendMessage } from "@tachibana-shin/webext-bridge/content-script"
-
+// The bridge on the web's pages: DOM events from the page (npm client-ext-animevsub-helper) to the worker and back.
 import { version } from "../../package.json"
-import type { RequestOption, RequestResponse } from "../background"
-import { isFirefox } from "../env"
-import { base64ToArrayBuffer } from "../logic/base64ToArrayBuffer"
-import { encodeDetail } from "../logic/encoder-detail"
+import type { Message, Reply, RequestOption } from "../messages"
 
-export interface DetailCustomEvent_sendToInject {
-  id: string
-  isBuffer?: boolean
-  ok: boolean
-  res: RequestResponse
-}
-
-document.addEventListener("http:request", (async ({
-  detail
-}: CustomEvent<{
-  id: string
-  req: RequestOption
-}>) => {
-  document.dispatchEvent(
-    new CustomEvent<DetailCustomEvent_sendToInject>("http:response", {
-      detail: encodeDetail(
-        await (
-          sendMessage(
-            "http:request",
-            detail.req
-          ) as unknown as Promise<RequestResponse>
-        )
-          .then((res): DetailCustomEvent_sendToInject => {
-            switch (detail.req.responseType) {
-              case "arraybuffer":
-                res.data = isFirefox
-                  ? (res.data as string)
-                  : base64ToArrayBuffer(res.data as string)
-                break
-              case "json":
-                res.data = JSON.parse(res.data as string)
-                break
-            }
-
-            return {
-              id: detail.id,
-              isBuffer: isFirefox && detail.req.responseType === "arraybuffer",
-              ok: true,
-              res
-            }
-          })
-          .catch((err) => {
-            return {
-              id: detail.id,
-              ok: false,
-              // a plain object: the page gets a name and message whatever the bridge serialized
-              res: toError(err) as unknown as RequestResponse
-            }
-          })
-      )
-    })
-  )
-}) as unknown as EventListenerOrEventListenerObject)
-document.addEventListener("http:aborted", (({
-  detail: { signalId }
-}: CustomEvent<{ signalId: string }>) => {
-  sendMessage("http:aborted", { signalId })
-}) as unknown as EventListenerOrEventListenerObject)
-document.addEventListener("set:referrers", (async ({
-  detail
-}: CustomEvent<{
-  id: string
-  referrers: Record<string, string>
-}>) => {
-  // the page awaits this answer (source-host.ts adoptSourceHost): it must come even when the worker failed
-  await Promise.resolve(sendMessage("set:referrers", detail.referrers)).catch(
-    (err) => console.warn("[AVS Helper] set:referrers failed", err)
-  )
-  document.dispatchEvent(
-    new CustomEvent("res:set:referrers", {
-      detail: encodeDetail({
-        id: detail.id
-      })
-    })
-  )
-}) as unknown as EventListenerOrEventListenerObject)
-
-function toError(err: unknown) {
-  const { name, message, status } = (err ?? {}) as {
-    name?: string
-    message?: string
-    status?: number
-  }
-  return {
-    name: name || "Error",
-    message: message || String(err),
-    ...(typeof status === "number" ? { status } : {})
+/** Asks the worker; always answers, also when this page outlived the extension it was opened with */
+async function ask(message: Message): Promise<Reply> {
+  try {
+    const reply: Reply | undefined = await chrome.runtime.sendMessage(message)
+    // eslint-disable-next-line functional/no-throw-statement
+    if (!reply) throw new Error("AVS Helper không trả lời")
+    return reply
+  } catch (error) {
+    const stale = !chrome.runtime?.id
+    return {
+      ok: false,
+      error: {
+        name: "BridgeError",
+        message: stale
+          ? "Extension AVS Helper vừa được cập nhật, hãy tải lại trang"
+          : (error as Error)?.message || String(error)
+      }
+    }
   }
 }
 
-document.documentElement.dataset.httpVersion = version
-document.documentElement.dataset.httpAllow = JSON.stringify(true)
-document.documentElement.dataset.tabsApi = JSON.stringify(false)
-document.documentElement.dataset.customReferer = JSON.stringify(true)
+const listen = <T>(name: string, handler: (detail: T) => void) =>
+  document.addEventListener(name, (event) =>
+    handler((event as CustomEvent<T>).detail)
+  )
+const emit = (name: string, detail: unknown) =>
+  document.dispatchEvent(new CustomEvent(name, { detail }))
+
+// requests on their way; the web aborts every request once it is over, and only a running one concerns the worker
+const running = new Set<string>()
+
+listen<{ id: string; req: RequestOption }>(
+  "http:request",
+  async ({ id, req }) => {
+    const signalId = typeof req.signalId === "string" ? req.signalId : undefined
+    if (signalId) running.add(signalId)
+    const reply = await ask({ type: "request", request: req })
+    if (signalId) running.delete(signalId)
+    emit(
+      "http:response",
+      reply.ok
+        ? { id, ok: true, res: reply.res }
+        : { id, ok: false, res: reply.error }
+    )
+  }
+)
+
+listen<{ signalId: string }>("http:aborted", ({ signalId }) => {
+  if (running.has(signalId)) void ask({ type: "abort", signalId })
+})
+
+listen<{ id: string; referrers: Record<string, string> }>(
+  "set:referrers",
+  async ({ id, referrers }) => {
+    const reply = await ask({ type: "referrers", referrers })
+    if (!reply.ok) console.warn("[AVS Helper] set:referrers", reply.error)
+    // the page waits for this before it asks the source anything: it comes even when the worker failed
+    emit("res:set:referrers", { id })
+  }
+)
+
+Object.assign(document.documentElement.dataset, {
+  httpVersion: version,
+  httpAllow: "true",
+  tabsApi: "false",
+  customReferer: "true"
+})
