@@ -41,14 +41,14 @@ export const Footer: React.FC = () => {
           </Link>
           <span className="text-gray-400">|</span>
           <span className="text-gray-400">
-            All rights reserved © 2026 Movion
+            All rights reserved © 2026 Capynime
           </span>
         </div>
 
         {/* Protection Note */}
         <div className="flex items-center gap-1.5 text-gray-400">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Bảo vệ bởi AnimeShield AdBlock Core</span>
+          <span>Chặn quảng cáo trong trình phát</span>
         </div>
       </div>
     </footer>

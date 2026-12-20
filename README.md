@@ -49,7 +49,7 @@ It ships in two forms that share one code base:
 
 | Form | How requests are made | Install |
 |---|---|---|
-| Web app (PWA) | Through the **AVS Helper** browser extension | Open the site with the extension loaded |
+| Web app (PWA) | Through the **Capynime** browser extension | Open the site with the extension loaded |
 | Android app | Through Capacitor's native HTTP stack | Install the APK from [Releases](https://github.com/CodeForFee/anime-cinema-vite/releases/latest) |
 
 ## Features
@@ -98,7 +98,7 @@ flowchart LR
     TR["platform/transport<br/>one request API"]
     UI --> CORE --> TR
     CORE --> W
-    TR -- "browser" --> EXT["AVS Helper extension<br/>background worker"]
+    TR -- "browser" --> EXT["Capynime extension<br/>background worker"]
     TR -- "Android app" --> NAT["Capacitor native HTTP"]
     UI -- "iframe + postMessage" --> PL["Source player page<br/>+ player-bridge.js"]
   end
@@ -229,7 +229,7 @@ Viewers need the extension build that lists your production host in `allowlist.y
 | Source host (Android) | `frontend-vite/capacitor.config.ts` (`server.hostname`) | The origin the app is served under; changing it loses local storage |
 | Referer map | `avs-helper-extension/map-referer.json` | The Referer the extension sends with source requests |
 | Allowed web hosts | `avs-helper-extension/allowlist.yaml` | Hosts that may use the extension bridge |
-| Player host | `avs-helper-extension/manifest-v3/src/manifest.ts`, `lib/background/logic/ad-rules.ts`, `MainActivity.java` | The player CDN (`*.googleapiscdn.com`) the bridge and ad rules apply to |
+| Player host | `avs-helper-extension/manifest-v3/src/manifest.ts`, `lib/background/logic/static-rules.ts`, `MainActivity.java` | The player CDN (`*.googleapiscdn.com`) the bridge and ad rules apply to |
 
 After changing any of these, rebuild the extension and the app. Known alternate source domains, the official
 announcement channels and the exact switch steps are in [`docs/SOURCE-DOMAINS.md`](docs/SOURCE-DOMAINS.md); run

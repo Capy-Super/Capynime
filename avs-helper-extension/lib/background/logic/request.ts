@@ -30,7 +30,7 @@ export async function sendRequest({
 }: RequestOption): Promise<RequestResponse> {
   if (!isAllowedUrl(url))
     // eslint-disable-next-line functional/no-throw-statement
-    throw new Error("AVS Helper chỉ gọi được AnimeVietsub")
+    throw new Error("Extension Capynime chỉ gọi được AnimeVietsub")
 
   const controller = new AbortController()
   if (signalId === true) controller.abort()

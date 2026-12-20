@@ -8,7 +8,7 @@ async function ask(message: Message): Promise<Reply> {
   try {
     const reply: Reply | undefined = await chrome.runtime.sendMessage(message)
     // eslint-disable-next-line functional/no-throw-statement
-    if (!reply) throw new Error("AVS Helper không trả lời")
+    if (!reply) throw new Error("Extension Capynime không trả lời")
     return reply
   } catch (error) {
     const stale = !chrome.runtime?.id
@@ -17,7 +17,7 @@ async function ask(message: Message): Promise<Reply> {
       error: {
         name: "BridgeError",
         message: stale
-          ? "Extension AVS Helper vừa được cập nhật, hãy tải lại trang"
+          ? "Extension Capynime vừa được cập nhật, hãy tải lại trang"
           : (error as Error)?.message || String(error)
       }
     }
@@ -58,7 +58,7 @@ listen<{ id: string; referrers: Record<string, string> }>(
   "set:referrers",
   async ({ id, referrers }) => {
     const reply = await ask({ type: "referrers", referrers })
-    if (!reply.ok) console.warn("[AVS Helper] set:referrers", reply.error)
+    if (!reply.ok) console.warn("[Capynime] set:referrers", reply.error)
     // the page waits for this before it asks the source anything: it comes even when the worker failed
     emit("res:set:referrers", { id })
   }

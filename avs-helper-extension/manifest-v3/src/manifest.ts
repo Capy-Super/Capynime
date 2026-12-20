@@ -5,6 +5,11 @@ import Yaml from "yaml"
 import type PkgType from "../package.json"
 import { CINEMA_ENABLED, isDev, port, r, workerFile } from "../scripts/utils"
 
+/** The app's own icon, drawn at each size by frontend-vite/scripts/icons.mjs */
+const ICONS = Object.fromEntries(
+  [16, 32, 48, 128].map((size) => [size, `./assets/icon-${size}.png`])
+)
+
 export async function getManifest() {
   const pkg = (await fs.readJSON(r("package.json"))) as typeof PkgType
 
@@ -20,14 +25,10 @@ export async function getManifest() {
     background: {
       service_worker: `./dist/${workerFile(pkg.version)}.mjs`
     },
-    icons: {
-      16: "./assets/icon-512.png",
-      48: "./assets/icon-512.png",
-      128: "./assets/icon-512.png"
-    },
+    icons: ICONS,
     action: {
       default_title: "Mở Capynime",
-      default_icon: "./assets/icon-512.png"
+      default_icon: ICONS
     },
     permissions: ["declarativeNetRequest", "storage"],
     declarative_net_request: {

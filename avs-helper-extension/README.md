@@ -1,13 +1,12 @@
-# AVS Helper
+# Capynime extension
 
-Browser extension (Chrome/Edge, Manifest V3) that `../frontend-vite` needs. Fork of
-[anime-vsub/extension-animevsub-helper](https://github.com/anime-vsub/extension-animevsub-helper) v1.0.46 (MIT, see LICENSE).
+Browser extension (Chrome/Edge, Manifest V3) that the web in `../frontend-vite` runs on. MIT, see LICENSE.
 
 ## Build and load
 
 ```sh
 pnpm i
-pnpm --filter ./manifest-v3 build
+pnpm build
 ```
 
 Then open `edge://extensions` (or `chrome://extensions`), enable Developer mode, "Load unpacked" and pick
@@ -30,12 +29,3 @@ Then open `edge://extensions` (or `chrome://extensions`), enable Developer mode,
 - The fixed rules (ads of the player, Google avatars) are a file the manifest declares, written by `scripts/prepare.ts`
   from `lib/background/logic/static-rules.ts`.
 - The toolbar icon opens the web.
-
-## Changed from upstream
-
-- Allowlist reduced to `localhost` / `127.0.0.1`; referer map reduced to the one tag the web uses.
-- Removed the page-callable `browser.tabs` passthrough and the `activeTab` / `scripting` permissions.
-- Removed the `<all_urls>` content scripts (`inject.ts`, `inject2.ts`) that rewrote the source site into the upstream app.
-- Manifest V2 / Firefox build and the npm client package dropped (the web uses `client-ext-animevsub-helper` from npm).
-
-Do not enable this together with the original AnimeVsub Helper: both answer the same events on localhost.

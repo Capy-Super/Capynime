@@ -1,4 +1,4 @@
-// One transport, two hosts. In a browser the AVS Helper extension performs the request; inside the
+// One transport, two hosts. In a browser the Capynime extension performs the request; inside the
 // Android app (Capacitor) the native HTTP stack does. Either way there is no CORS, the request leaves
 // the viewer's device, and a URL tagged "#animevsub-vsub" is sent with the source Referer.
 import { Capacitor, CapacitorHttp } from "@capacitor/core";

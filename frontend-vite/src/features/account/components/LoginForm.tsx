@@ -63,7 +63,7 @@ export function LoginForm({ onCancel }: { onCancel?: () => void }) {
           setFlowMessage("Chưa xác nhận được phiên. Hãy kiểm tra đăng nhập rồi thử lại.");
         }
       } catch {
-        // The source request may fail while AVS Helper is unavailable; that is not a sign-out.
+        // The source request may fail while the extension is unavailable; that is not a sign-out.
         if (active && popup.current?.closed) {
           setSourceFlow(null);
           setFlowMessage("Chưa xác nhận được phiên. Hãy kiểm tra đăng nhập rồi thử lại.");

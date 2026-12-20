@@ -21,7 +21,7 @@ let ready: Promise<unknown> = chrome.storage.local
   .then(({ referrers }) =>
     install({ ...defaultReferrers, ...validReferrers(referrers) })
   )
-  .catch((error) => console.warn("[AVS Helper] Referer rules", error))
+  .catch((error) => console.warn("[Capynime] Referer rules", error))
 
 async function answer(message: Message): Promise<Reply> {
   if (message.type === "abort") {

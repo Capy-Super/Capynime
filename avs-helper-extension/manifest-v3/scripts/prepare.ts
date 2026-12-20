@@ -15,6 +15,8 @@ function writeManifest() {
 
 fs.ensureDirSync(r("extension"))
 fs.copySync(r("../lib/assets"), r("extension/assets"))
+// travels with every copy, as the licence asks
+fs.copySync(r("../LICENSE"), r("extension/LICENSE"))
 // one source for the web, the Android app and the extension
 fs.copySync(r("../../frontend-vite/public/player-bridge.js"), r("extension/assets/player-bridge.js"))
 // built by frontend-vite/scripts/build-enhance.mjs (pnpm build in frontend-vite)

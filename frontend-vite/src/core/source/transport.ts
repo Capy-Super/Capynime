@@ -47,7 +47,7 @@ async function send(
 ): Promise<SourceResponse> {
   if (!core().transport.version)
     throw Object.assign(
-      new Error("Trang web cần extension AVS Helper để hoạt động bình thường"),
+      new Error("Trang web cần extension Capynime để hoạt động bình thường"),
       { extesionNotExists: true },
     );
   const initialHost = HOST_CURL;
