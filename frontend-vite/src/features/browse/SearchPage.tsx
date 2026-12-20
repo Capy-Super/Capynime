@@ -97,7 +97,7 @@ export default function SearchPage() {
         ))}
       </div>
 
-      {list.isLoading ? (
+      {query && list.isPending ? (
         <PosterGridSkeleton />
       ) : results.length > 0 ? (
         <section className="space-y-4">

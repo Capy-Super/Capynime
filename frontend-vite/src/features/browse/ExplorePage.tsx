@@ -67,7 +67,7 @@ function ExploreContent() {
         : homeRes?.latest || [];
     return uniqueTitles(browse.data?.pages.flatMap((p) => p.items) ?? []);
   }, [path, homeRes, browse.data]);
-  const loading = path ? browse.isLoading : home.isLoading;
+  const loading = path ? browse.isPending : home.isPending;
 
   // Name of the list: the menu entry it came from, with its group for genres / seasons / rankings
   const group = menus.find((g) => g.items.some((i) => i.path === path));

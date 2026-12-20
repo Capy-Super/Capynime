@@ -33,7 +33,6 @@ export function useWatchSession() {
   // another part of the same show is loading (isPlaceholderData): the page stays, only the player and episodes wait
   const {
     data: detailRes,
-    isLoading,
     error,
     isFetching,
     refetch,
@@ -55,10 +54,23 @@ export function useWatchSession() {
     [episodes, requested, slug, getAnimeHistory, switchingPart],
   );
 
+  // The page opens with the title as it was kept, and a moment later the fresh one brings a new hash for the same
+  // episode. The episode on screen stays with the hash it already got its stream for: another one means another
+  // player URL, and the frame would start over in front of the viewer.
+  const [asked, setAsked] = useState(episode);
+  const settled =
+    asked !== null &&
+    asked.id === episode?.id &&
+    queryClient.getQueryState(
+      streamQuery(asked.hash, asked.id, asked.play || "api").queryKey,
+    )?.status === "success";
+  if (!settled && asked !== episode) setAsked(episode);
+  const source = settled ? asked : episode;
+
   const stream = useStreamQuery(
-    episode?.hash || "",
-    episode?.id || "",
-    episode?.play || "api",
+    source?.hash || "",
+    source?.id || "",
+    source?.play || "api",
   );
   const streamData = stream.data?.data;
 
@@ -70,7 +82,8 @@ export function useWatchSession() {
     setRenewing(true);
     const fresh = await refreshDetail(queryClient, slug).catch(() => undefined);
     const now = fresh?.data.episodes.find((e) => e.id === episode?.id);
-    if (!now || now.hash === episode?.hash) await stream.refetch();
+    if (now && now.hash !== source?.hash) setAsked(now);
+    else await stream.refetch();
     setRenewing(false);
   };
 
@@ -114,7 +127,6 @@ export function useWatchSession() {
   return {
     slug,
     anime,
-    isLoading,
     error,
     isRetrying: isFetching,
     retry: () => void refetch(),

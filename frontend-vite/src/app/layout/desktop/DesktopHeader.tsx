@@ -81,7 +81,7 @@ export function DesktopHeader() {
 
   return (
     <HeaderBar>
-      <div className="flex items-center gap-8">
+      <div className="flex items-center gap-2 xl:gap-4 min-[1640px]:gap-8">
         <Brand />
         <NavigationMenu>
           <NavigationMenuList>
@@ -112,7 +112,7 @@ export function DesktopHeader() {
         onSubmit={box.submit}
         className="flex items-center gap-1"
       >
-        <div className="relative w-64 xl:w-80">
+        <div className="relative w-36 xl:w-44 min-[1640px]:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           <Input
             ref={box.inputRef}
@@ -127,7 +127,7 @@ export function DesktopHeader() {
           />
           <SearchResults box={box} />
         </div>
-        <div className="ml-3">
+        <div className="ml-1 min-[1640px]:ml-3">
           <AccountButton />
         </div>
       </form>

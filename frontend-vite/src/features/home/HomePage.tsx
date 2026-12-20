@@ -79,10 +79,11 @@ const SHELVES: ShelfConfig[] = [
 ];
 
 export default function HomePage() {
-  const { data: res, isLoading, error, refetch, isFetching } = useHomeQuery();
+  const { data: res, error, refetch, isFetching } = useHomeQuery();
   const formFactor = useFormFactor();
 
-  if (isLoading) return <HomeSkeleton />;
+  // no data is not a failure yet: on a reload the stored copy takes a moment to come out of IndexedDB
+  if (!res && !error) return <HomeSkeleton />;
   if (!res)
     return (
       <LoadError

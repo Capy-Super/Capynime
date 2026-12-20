@@ -22,9 +22,14 @@ export default function WatchPage() {
   const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
   const { anime, episode, streamData } = watch;
 
-  if (watch.isLoading) return <WatchSkeleton />;
-  // a failed refresh in the background keeps the page (and the video) that is already there
-  if (!anime) return <WatchError watch={watch} />;
+  // A failed refresh in the background keeps the page (and the video) that is already there. And no data is not a
+  // failure yet: on a reload the stored title takes a moment to come out of IndexedDB
+  if (!anime)
+    return watch.error || !watch.slug ? (
+      <WatchError watch={watch} />
+    ) : (
+      <WatchSkeleton />
+    );
   const nothingToPlay = !watch.switchingPart && watch.episodes.length === 0;
 
   return (

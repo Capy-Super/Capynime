@@ -52,7 +52,7 @@ export function HeroCard({
       <div className="relative mb-14 md:mb-12">
         {/* on desktop the card's aspect ratio makes the 58%-wide image area exactly 16:9, so banners show uncropped */}
         <m.div
-          className="relative h-[460px] lg:h-auto lg:aspect-[3.065/1] lg:min-h-[440px] overflow-hidden rounded-3xl bg-[#1c1c1f]"
+          className="relative h-[460px] lg:h-auto lg:aspect-[3.065/1] lg:min-h-[440px] lg:max-w-full overflow-hidden rounded-3xl bg-[#1c1c1f]"
           drag={slides.length > 1 ? "x" : false}
           dragDirectionLock
           dragConstraints={{ left: 0, right: 0 }}
