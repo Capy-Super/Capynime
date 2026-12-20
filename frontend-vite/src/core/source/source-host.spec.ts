@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { configureCore } from "@/core/configure";
-import { HOST_CURL, OFFICIAL_LINK, setSourceHost } from "@/core/source/hosts";
+import {
+  HOST_CURL,
+  learnedHosts,
+  OFFICIAL_LINK,
+  setSourceHost,
+} from "@/core/source/hosts";
 import {
   checkOfficialSource,
   resolveSourceHost,
+  syncSourceReferer,
 } from "@/core/source/source-host";
 import { get as fetchPage, post as postForm } from "@/core/source/transport";
 
@@ -179,5 +185,73 @@ describe("resolveSourceHost", () => {
     await checkOfficialSource();
     await checkOfficialSource();
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  test("a host that hangs is replaced after a few seconds, not after its full timeout", async () => {
+    vi.useFakeTimers({ now: Date.now() + 3_600_000 });
+    get.mockImplementation(({ url }: { url: string }) =>
+      url.includes(".sale")
+        ? new Promise(() => {})
+        : Promise.resolve(answer("https://animevietsub.new/")),
+    );
+    const pending = fetchPage("/phim/a-a1/");
+    await vi.advanceTimersByTimeAsync(4_100);
+    expect((await pending).url).toBe("https://animevietsub.new/");
+    expect(HOST_CURL).toBe("animevietsub.new");
+    await vi.advanceTimersByTimeAsync(12_000);
+  });
+
+  test("a slow POST is never sent twice", async () => {
+    vi.useFakeTimers({ now: Date.now() + 7_200_000 });
+    get.mockResolvedValue(answer("https://animevietsub.new/"));
+    post.mockImplementation(
+      ({ url }: { url: string }) =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(answer(url, 200, "posted")), 8_000),
+        ),
+    );
+    const pending = postForm("/ajax/comment", { content: "hay" });
+    await vi.advanceTimersByTimeAsync(8_100);
+    expect((await pending).data).toBe("posted");
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  test("a parked domain that answers 200 is not taken for the source", async () => {
+    get.mockImplementation(async ({ url }: { url: string }) =>
+      url.includes(".sale")
+        ? answer(url, 200, "<h1>This domain is for sale</h1>")
+        : answer("https://animevietsub.new/"),
+    );
+    expect((await fetchPage("/")).url).toBe("https://animevietsub.new/");
+  });
+
+  test("a host met through a redirect is kept as a spare; a look-alike never is", async () => {
+    setSourceHost("animevietsub.new");
+    setSourceHost("animevietsub.wtf");
+    setSourceHost("animevietsub.sale");
+    expect(learnedHosts()).toEqual(["animevietsub.new"]);
+    get.mockImplementation(async ({ url }: { url: string }) => {
+      if (url.includes("animevietsub.new")) return answer(url);
+      throw new Error("down");
+    });
+    expect(await resolveSourceHost(undefined, "animevietsub.sale")).toBe(
+      "animevietsub.new",
+    );
+  });
+
+  test("source requests wait until the transport has the Referer", async () => {
+    let installed!: () => void;
+    hostChanged.mockReturnValue(
+      new Promise<void>((resolve) => {
+        installed = resolve;
+      }),
+    );
+    get.mockImplementation(async ({ url }: { url: string }) => answer(url));
+    void syncSourceReferer();
+    const pending = fetchPage("/phim/a-a1/");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(get).not.toHaveBeenCalled();
+    installed();
+    expect((await pending).status).toBe(200);
   });
 });

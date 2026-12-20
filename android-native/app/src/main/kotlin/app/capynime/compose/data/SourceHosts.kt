@@ -12,13 +12,13 @@ import java.net.URI
 object SourceHosts {
     const val OFFICIAL_LINK = "https://bit.ly/animevietsubtv"
 
-    // hosts.json (checked 2026-10-23) + .bid, where the alternates redirect since 2026-11 (curl 2026-11-20)
+    // hosts.json (checked 2026-12-21: .zone is current, .bid is gone, .sale no longer resolves everywhere)
     val INVENTORY: List<String> = listOf(
-        "animevietsub.bid", "animevietsub.sale",
-        "animevietsub.link", "animevietsub.fan", "animevietsub.vip", "animevietsub.bio", "animevietsub.me",
-        "animevietsub.moe", "animevietsub.now", "animevietsub.cam", "animevietsub.xyz", "animevietsub.info",
-        "animevietsub.in", "animevietsub.us",
-        "animevietsub.site", "animevietsub.tv", "animevietsub.app", "animevietsub.cc",
+        "animevietsub.zone",
+        "animevietsub.link", "animevietsub.fan", "animevietsub.bio", "animevietsub.moe", "animevietsub.now",
+        "animevietsub.cam", "animevietsub.xyz", "animevietsub.info", "animevietsub.site", "animevietsub.vip",
+        "animevietsub.me", "animevietsub.in", "animevietsub.us",
+        "animevietsub.sale", "animevietsub.tv", "animevietsub.app", "animevietsub.cc",
     )
 
     /** Sites named the same way that are not the source */

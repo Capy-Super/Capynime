@@ -3,6 +3,7 @@ import {
   C_URL,
   HOST_CURL,
   isSourceHost,
+  learnedHosts,
   OFFICIAL_LINK,
   SOURCE_HOSTS,
   setSourceHost,
@@ -62,7 +63,7 @@ async function probe(url: string, failedHost?: string) {
 
 /** Every failed caller shares one parallel discovery round. */
 export function resolveSourceHost(
-  candidates: readonly string[] = SOURCE_HOSTS,
+  candidates: readonly string[] = [...SOURCE_HOSTS, ...learnedHosts()],
   failedHost?: string,
 ): Promise<string | null> {
   if (resolving) return resolving;
@@ -107,4 +108,25 @@ export async function checkOfficialSource() {
   }
 }
 
-export const syncSourceReferer = () => core().transport.hostChanged?.(C_URL);
+/** App start: the transport learns the host of this session. Waits its turn behind a host change under way. */
+export function syncSourceReferer() {
+  adopting = adopting
+    .catch(() => undefined)
+    .then(() => core().transport.hostChanged?.(C_URL));
+  return adopting;
+}
+
+/**
+ * Resolves once the transport sends the Referer of the current host. Source requests wait for it: one that leaves
+ * while the extension swaps its rules arrives without a Referer and is refused. Never holds a request for long.
+ */
+export async function refererReady() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    adopting.catch(() => undefined),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 1_500);
+    }),
+  ]);
+  clearTimeout(timer);
+}

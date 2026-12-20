@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     // The WebView serves the bundled app under the source host. The embedded player page is then
     // requested with the Referer the source expects, which is the job the extension does on the web.
     // Keep equal to HOST_CURL in src/constants.ts.
-    hostname: "animevietsub.sale"
+    hostname: "animevietsub.zone"
   },
   plugins: {
     // native requests (src/logic/bridge.ts) keep the source's session cookies between calls

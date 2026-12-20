@@ -15,6 +15,8 @@ export const OFFICIAL_LINK = hosts.officialLink;
 const LOOKALIKES = new Set(hosts.lookalikes);
 
 const SAVED_HOST_KEY = "capynime-source-host";
+const LEARNED_HOSTS_KEY = "capynime-known-hosts";
+const MAX_LEARNED = 8;
 
 /** An animevietsub.* host that is not one of the look-alike sites named the same way (hosts.json) */
 export const isSourceHost = (host: string | null | undefined): host is string =>
@@ -30,6 +32,25 @@ function savedHost() {
     return isSourceHost(host) ? host : null;
   } catch {
     return null; // no localStorage (a worker, private mode)
+  }
+}
+
+/**
+ * Hosts this device adopted that the built-in list does not have, newest first. The source changes domain every few
+ * weeks, so a build's list goes stale; what was learned on the way is tried too when the current host stops.
+ */
+export function learnedHosts(): string[] {
+  try {
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(LEARNED_HOSTS_KEY) || "[]",
+    );
+    return Array.isArray(saved)
+      ? saved.filter((host): host is string =>
+          isSourceHost(typeof host === "string" ? host : null),
+        )
+      : [];
+  } catch {
+    return [];
   }
 }
 
@@ -52,6 +73,16 @@ export function setSourceHost(host: string) {
   C_URL = "https://" + host;
   try {
     localStorage.setItem(SAVED_HOST_KEY, host);
+    if (!SOURCE_HOSTS.includes(host))
+      localStorage.setItem(
+        LEARNED_HOSTS_KEY,
+        JSON.stringify(
+          [host, ...learnedHosts().filter((known) => known !== host)].slice(
+            0,
+            MAX_LEARNED,
+          ),
+        ),
+      );
   } catch {
     // not remembered; use the trusted inventory next start
   }
