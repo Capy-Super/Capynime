@@ -1,4 +1,4 @@
-import { CalendarX2, CircleAlert, RotateCw } from "lucide-react";
+import { CalendarX2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useScheduleQuery } from "@/core/queries";
@@ -6,6 +6,7 @@ import { ScheduleRow } from "@/features/schedule/components/ScheduleRow";
 import { dayLabel } from "@/features/schedule/model/schedule";
 import { InfoModal } from "@/features/title";
 import { AmbientBackdrop } from "@/shared/ui/AmbientBackdrop";
+import { LoadError } from "@/shared/ui/LoadError";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 /** The clock the countdowns read, once a minute */
@@ -86,19 +87,12 @@ export default function SchedulePage() {
       )}
 
       {error && !day && (
-        <div className="glass-card mx-auto max-w-md space-y-4 rounded-3xl p-8 text-center">
-          <CircleAlert className="mx-auto h-12 w-12 text-primaryRed" aria-hidden />
-          <p className="text-sm text-gray-300">Chưa tải được lịch chiếu.</p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black disabled:opacity-60"
-          >
-            <RotateCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} aria-hidden />
-            Thử lại
-          </button>
-        </div>
+        <LoadError
+          title="Chưa tải được lịch chiếu"
+          error={error}
+          onRetry={() => void refetch()}
+          busy={isFetching}
+        />
       )}
 
       {day && items.length === 0 && (

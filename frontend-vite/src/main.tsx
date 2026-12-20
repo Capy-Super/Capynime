@@ -13,7 +13,8 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "@/app/App";
-import { goBack } from "@/app/router";
+import { goBack, router } from "@/app/router";
+import { reloadIntoUpdate } from "@/app/update-reload";
 import {
   checkOfficialSource,
   syncSourceReferer,
@@ -56,8 +57,10 @@ if (!isNativeApp) {
     const hadWorker = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadWorker || sessionStorage.getItem("capynime-reloaded")) return;
-      sessionStorage.setItem("capynime-reloaded", "1");
-      location.reload();
+      reloadIntoUpdate(router, () => {
+        sessionStorage.setItem("capynime-reloaded", "1");
+        location.reload();
+      });
     });
     void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }

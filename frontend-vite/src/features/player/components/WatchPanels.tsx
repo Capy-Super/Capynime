@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, CircleAlert, Heart, SkipForward } from "lucide-react";
+import { ArrowLeft, CalendarClock, Heart, SkipForward } from "lucide-react";
 
 import type { WatchSession } from "@/features/player/hooks/use-watch-session";
 import { PosterImg } from "@/features/title";
-import { Button, buttonVariants } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button";
+import { LoadError } from "@/shared/ui/LoadError";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 /** Placeholder with the same layout as the loaded page: player box, server row, episode card */
@@ -18,27 +19,34 @@ export function WatchSkeleton() {
   );
 }
 
-export function WatchError() {
+export function WatchError({ watch }: { watch: WatchSession }) {
   return (
-    <div className="max-w-xl mx-auto my-20 p-8 rounded-3xl bg-[#10121A] border border-white/10 text-center space-y-4">
-      <CircleAlert className="w-14 h-14 text-primaryRed mx-auto" />
-      <h2 className="text-xl font-bold text-white">
-        Không thể tải thông tin phim
-      </h2>
-      <p className="text-sm text-gray-400">
-        Vui lòng kiểm tra kết nối hoặc quay lại trang chủ.
-      </p>
+    <LoadError
+      className="mx-4 my-20 max-w-xl sm:mx-auto"
+      title="Không thể tải thông tin phim"
+      error={watch.error}
+      onRetry={watch.retry}
+      busy={watch.isRetrying}
+    >
       <Link
         to="/"
-        className={buttonVariants({
-          variant: "unstyled",
-          size: "unstyled",
-          className:
-            "mt-4 h-10 rounded-full bg-primaryRed px-6 font-semibold text-white hover:bg-red-600",
-        })}
+        className="inline-flex h-10 items-center rounded-full bg-white/10 px-6 font-semibold text-white hover:bg-white/20"
       >
-        Quay lại Trang Chủ
+        Về trang chủ
       </Link>
+    </LoadError>
+  );
+}
+
+/** In the player's place while the title has nothing to play */
+export function NoEpisodes() {
+  return (
+    <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-black p-6 text-center">
+      <CalendarClock className="h-12 w-12 text-gray-500" aria-hidden />
+      <p className="text-lg font-bold text-white">Phim chưa có tập nào</p>
+      <p className="text-sm text-gray-400">
+        Lưu vào danh sách để xem khi phim lên sóng.
+      </p>
     </div>
   );
 }

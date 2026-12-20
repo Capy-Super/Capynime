@@ -1,16 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { formatEpisodeName } from "@/core/format";
 import { pickEpisode } from "@/core/player/pick-episode";
 import { progressKey } from "@/core/player/progress";
 import { episodeNumberOf, searchNames } from "@/core/player/skip-times";
 import {
+  refreshDetail,
   streamQuery,
   useAnimeDetailQuery,
   useStreamQuery,
 } from "@/core/queries";
+import { isRefused } from "@/core/source/refused";
 import { useHistoryStore } from "@/core/stores/history";
 import type { Episode } from "@/core/types/anime";
 import { rememberPlayerOrigin } from "@/platform/preconnect";
@@ -33,6 +35,8 @@ export function useWatchSession() {
     data: detailRes,
     isLoading,
     error,
+    isFetching,
+    refetch,
     isPlaceholderData: switchingPart,
   } = useAnimeDetailQuery(slug);
   const anime = detailRes?.data;
@@ -57,6 +61,18 @@ export function useWatchSession() {
     episode?.play || "api",
   );
   const streamData = stream.data?.data;
+
+  // Another try starts from the title's page: the hash the stream is asked with expires, so asking again with the
+  // one at hand (kept for hours, across reloads) could fail forever. A new hash is a new query; the same one is
+  // simply asked again.
+  const [renewing, setRenewing] = useState(false);
+  const renewStream = async () => {
+    setRenewing(true);
+    const fresh = await refreshDetail(queryClient, slug).catch(() => undefined);
+    const now = fresh?.data.episodes.find((e) => e.id === episode?.id);
+    if (!now || now.hash === episode?.hash) await stream.refetch();
+    setRenewing(false);
+  };
 
   // the next episode can open its connection to the player host before /ajax/player answers (app/router.tsx)
   useEffect(() => {
@@ -100,13 +116,16 @@ export function useWatchSession() {
     anime,
     isLoading,
     error,
+    isRetrying: isFetching,
+    retry: () => void refetch(),
     switchingPart,
     episodes,
     episode,
     episodeName: episode ? formatEpisodeName(episode.name) : "",
     streamData,
-    streamFailed: stream.isError,
-    refetchStream: () => void stream.refetch(),
+    streamFailed: stream.isError && !stream.isFetching && !renewing,
+    streamRefused: isRefused(stream.error),
+    refetchStream: () => void renewStream(),
     progressKey:
       anime && episode ? progressKey(anime.slug, episode.id) : undefined,
     skipLookup: anime && {

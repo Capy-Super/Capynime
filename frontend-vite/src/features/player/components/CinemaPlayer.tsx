@@ -1,4 +1,3 @@
-import { AlertCircle, RotateCw } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { formatEpisodeName } from "@/core/format";
@@ -10,6 +9,7 @@ import {
   StreamHint,
   WeakNetworkHint,
 } from "@/features/player/components/PlayerOverlays";
+import { PlayerError } from "@/features/player/components/PlayerError";
 import { EnhanceSheet } from "@/features/player/components/EnhanceSheet";
 import { PlaybackToggles } from "@/features/player/components/PlaybackToggles";
 import {
@@ -17,6 +17,7 @@ import {
   QualitySheet,
   SpeedSheet,
 } from "@/features/player/components/PlayerSheets";
+import { useAutoRetry } from "@/features/player/hooks/use-auto-retry";
 import { useEnhance } from "@/features/player/hooks/use-enhance";
 import {
   type SessionOptions,
@@ -26,7 +27,6 @@ import { useQuality } from "@/features/player/hooks/use-quality";
 import { usePlayerStore } from "@/features/player/store";
 import { useFormFactor } from "@/shared/lib/form-factor";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
 
 // the controls differ by form factor: each loads only its own set
 const TouchControls = lazy(
@@ -42,6 +42,8 @@ interface CinemaPlayerProps extends SessionOptions {
   sources?: StreamSource[];
   /** The stream could not be resolved at all (request to the source failed) */
   failed?: boolean;
+  /** ...because the source wants its browser check passed first */
+  refused?: boolean;
   title: string;
   episodeName: string;
   onSelectEpisode?: (
@@ -56,6 +58,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
     embedUrl,
     sources,
     failed,
+    refused,
     title,
     episodeName,
     episodes,
@@ -98,7 +101,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
   const source = embedUrl ? undefined : sources?.[0];
   const enhance = useEnhance(bridge, videoRef, Boolean(source));
 
-  // (re)mount the stream whenever the source changes; hls.js and the decryptor load only for this path
+  // (re)mount the stream whenever the source changes or is tried again; hls.js and the decryptor load only for this path
   // biome-ignore lint/correctness/useExhaustiveDependencies: the source is identified by its file and type
   useEffect(() => {
     setIsLoading(true);
@@ -122,9 +125,21 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
       cancelled = true;
       cleanup?.();
     };
-  }, [embedUrl, source?.file, source?.type]);
+  }, [embedUrl, source?.file, source?.type, attempt]);
 
-  const showError = hasError || failed || session.problem === "error";
+  const showError = useAutoRetry(
+    hasError ||
+      Boolean(failed) ||
+      session.problem === "error" ||
+      session.problem === "no-video",
+    props.progressKey,
+    retry,
+    refused,
+  );
+  // the frame's page is there before its video is (and an error page of the CDN loads fine too)
+  const waiting =
+    isLoading ||
+    Boolean(embedUrl && bridge.ready && !state && bridge.resumeOffer === null);
   const Controls = formFactor === "mobile" ? TouchControls : DesktopControls;
   const openSheet = (kind: NonNullable<typeof sheet>) => (x: number) => {
     setAnchorX(x);
@@ -154,7 +169,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
             "!fixed !inset-0 z-[100] !m-0 !aspect-auto !h-auto !w-auto !max-w-none",
         )}
       >
-        {isLoading && !showError && (
+        {waiting && !showError && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black">
             <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-primaryRed" />
             <p className="text-sm text-gray-300">Đang tải video...</p>
@@ -162,28 +177,10 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
         )}
 
         {showError && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black p-6 text-center">
-            <AlertCircle className="h-14 w-14 text-primaryRed" />
-            <div>
-              <h4 className="text-lg font-bold text-white">
-                Không tải được nguồn phát
-              </h4>
-              <p className="mt-1 max-w-md text-sm text-gray-400">
-                Bấm tải lại để thử lấy lại nguồn phát.
-              </p>
-            </div>
-            {onRefresh && (
-              <Button
-                variant="unstyled"
-                size="unstyled"
-                onClick={retry}
-                className="h-10 rounded-full bg-white px-6 font-semibold text-black hover:bg-white/90"
-              >
-                <RotateCw className="mr-2 h-4 w-4" />
-                Tải lại video
-              </Button>
-            )}
-          </div>
+          <PlayerError
+            refused={refused}
+            onRetry={onRefresh ? retry : undefined}
+          />
         )}
 
         {embedUrl && !showError && (

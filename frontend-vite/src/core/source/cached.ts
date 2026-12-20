@@ -19,6 +19,13 @@ export function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return value;
 }
 
+/** Drops what was kept about a title, so the next call really asks the source */
+export function forgetTitle(slug: string) {
+  for (const key of store.keys())
+    if (key.endsWith(` ${slug}`) || key.includes(`/phim/${slug}/`))
+      store.delete(key);
+}
+
 /** The HTML of a page of the source; pages parsed in more than one way (home + menu) are fetched once */
 export const page = (path: string) =>
   cached(`GET ${path}`, async () => (await get(path)).data);

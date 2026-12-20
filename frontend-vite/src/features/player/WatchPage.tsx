@@ -5,6 +5,7 @@ import { CommentSection } from "@/features/comments";
 import { CinemaPlayer } from "@/features/player/components/CinemaPlayer";
 import { EpisodeGrid } from "@/features/player/components/EpisodeGrid";
 import {
+  NoEpisodes,
   NowPlaying,
   WatchError,
   WatchSkeleton,
@@ -22,7 +23,9 @@ export default function WatchPage() {
   const { anime, episode, streamData } = watch;
 
   if (watch.isLoading) return <WatchSkeleton />;
-  if (watch.error || !anime) return <WatchError />;
+  // a failed refresh in the background keeps the page (and the video) that is already there
+  if (!anime) return <WatchError watch={watch} />;
+  const nothingToPlay = !watch.switchingPart && watch.episodes.length === 0;
 
   return (
     <div
@@ -40,23 +43,28 @@ export default function WatchPage() {
 
       <WatchTopBar watch={watch} />
 
-      <CinemaPlayer
-        embedUrl={streamData?.embedUrl}
-        sources={streamData?.sources}
-        failed={watch.streamFailed}
-        title={anime.title}
-        poster={anime.poster}
-        episodeName={watch.episodeName}
-        progressKey={watch.progressKey}
-        episodes={watch.episodes}
-        currentEpisodeId={episode?.id}
-        onSelectEpisode={watch.select}
-        onRefresh={watch.refetchStream}
-        onNextEpisode={watch.playNext}
-        hasNextEpisode={watch.hasNext}
-        onNearEnd={watch.prefetchNext}
-        skipLookup={watch.skipLookup || undefined}
-      />
+      {nothingToPlay ? (
+        <NoEpisodes />
+      ) : (
+        <CinemaPlayer
+          embedUrl={streamData?.embedUrl}
+          sources={streamData?.sources}
+          failed={watch.streamFailed}
+          refused={watch.streamRefused}
+          title={anime.title}
+          poster={anime.poster}
+          episodeName={watch.episodeName}
+          progressKey={watch.progressKey}
+          episodes={watch.episodes}
+          currentEpisodeId={episode?.id}
+          onSelectEpisode={watch.select}
+          onRefresh={watch.refetchStream}
+          onNextEpisode={watch.playNext}
+          hasNextEpisode={watch.hasNext}
+          onNearEnd={watch.prefetchNext}
+          skipLookup={watch.skipLookup || undefined}
+        />
+      )}
 
       <NowPlaying watch={watch} />
 

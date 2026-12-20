@@ -1,9 +1,12 @@
 import {
+  type QueryClient,
   queryOptions,
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
 import { animeApi } from "@/core/anime-api";
+import { forgetTitle } from "@/core/source/cached";
+import { retryUnlessRefused } from "@/core/source/refused";
 import type { AnimeItem, HomeDataResponse } from "@/core/types/anime";
 
 export const QUERY_KEYS = {
@@ -22,12 +25,18 @@ export const detailQuery = (slug: string) =>
     staleTime: 10 * 60 * 1000,
   });
 
+/** The title asked again from the source, past every cache: the episode hashes in it expire */
+export function refreshDetail(client: QueryClient, slug: string) {
+  forgetTitle(slug);
+  return client.fetchQuery({ ...detailQuery(slug), staleTime: 0 });
+}
+
 export const streamQuery = (hash: string, id: string, play: string) =>
   queryOptions({
     queryKey: QUERY_KEYS.STREAM(hash, id, play),
     queryFn: () => animeApi.getStreamUrl(hash, id, play),
     staleTime: 15 * 60 * 1000,
-    retry: 2,
+    retry: retryUnlessRefused(2),
   });
 
 export const searchQuery = (query: string) =>

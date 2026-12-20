@@ -205,11 +205,21 @@ export const animeApi = {
   getAnimeDetails: async (
     slug: string,
   ): Promise<{ success: boolean; data: AnimeDetail }> => {
+    let failure: { status?: number } | null = null;
     const [info, chapters] = await Promise.all([
       PhimDetail(slug),
-      // An upcoming title has no watch page yet
-      PhimIdChap(slug).catch(() => null),
+      PhimIdChap(slug).catch((error: { status?: number }) => {
+        failure = error ?? {};
+        return null;
+      }),
     ]);
+    // An upcoming title has no watch page yet. Any other failure must be an error: taken for "no episodes" it would
+    // be cached, and every reload would show a title without its player.
+    const noWatchPage =
+      !info.pathToView ||
+      (failure as { status?: number } | null)?.status === 404;
+    if (failure && !noWatchPage) throw failure;
+    if (!info.name) throw new Error("Trang phim của nguồn không có dữ liệu");
     const poster = image(info.image);
     const backdrop = image(info.banner || info.poster) || poster;
 

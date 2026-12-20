@@ -71,7 +71,7 @@ export function usePlayerSession(
   /** bumped by "Thử lại": the frame is loaded again */
   attempt = 0,
 ) {
-  const bridge = usePlayerBridge(refs.iframe, embedUrl, true);
+  const bridge = usePlayerBridge(refs.iframe, embedUrl, true, attempt);
   const state = bridge.ready ? bridge.state : null;
   const speed = usePlayerStore((s) => s.speed);
   const autoSkip = usePlayerStore((s) => s.autoSkip);
@@ -81,6 +81,7 @@ export function usePlayerSession(
     ready: bridge.ready,
     state,
     error: bridge.error,
+    asking: bridge.resumeOffer !== null,
   });
   useWakeLock(Boolean(state && !state.paused));
 
