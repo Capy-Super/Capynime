@@ -1,9 +1,12 @@
-import React, { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useMemo } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
+import { LoadMore } from "@/features/browse/components/LoadMore";
 import { PosterTile } from "@/features/browse/components/PosterTile";
+import { uniqueTitles } from "@/features/browse/model/unique-titles";
 import { AmbientBackdrop } from "@/shared/ui/AmbientBackdrop";
 import { InfoModal } from "@/features/title";
 import { buttonVariants } from "@/shared/ui/button";
+import { LoadError } from "@/shared/ui/LoadError";
 import { PosterGridSkeleton } from "@/shared/ui/skeletons";
 import {
   useBrowseInfiniteQuery,
@@ -52,42 +55,19 @@ function ExploreContent() {
 
   const { data: menus = [] } = useMenuQuery();
   // No list picked -> the home page's featured titles
-  const { data: homeRes, isLoading: isHomeLoading } = useHomeQuery();
+  const home = useHomeQuery();
+  const homeRes = home.data;
   const browse = useBrowseInfiniteQuery(path);
-  const isError = browse.isError;
+  const loadError = path ? browse.error : home.error;
 
-  // pages can overlap when the source list moves between two requests: one card per title
   const items = useMemo(() => {
     if (!path)
       return homeRes?.featured?.length
         ? homeRes.featured
         : homeRes?.latest || [];
-    const seen = new Set<string>();
-    return (browse.data?.pages ?? [])
-      .flatMap((p) => p.items)
-      .filter((item) => {
-        const key = item.slug || item.title;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+    return uniqueTitles(browse.data?.pages.flatMap((p) => p.items) ?? []);
   }, [path, homeRes, browse.data]);
-  const loading = path ? browse.isLoading : isHomeLoading;
-
-  // Scrolling near the end asks for the next page, well before the viewer gets there
-  const sentinel = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = browse;
-  useEffect(() => {
-    const node = sentinel.current;
-    if (!node || !hasNextPage) return;
-    const observer = new IntersectionObserver(
-      ([entry]) =>
-        entry.isIntersecting && !isFetchingNextPage && void fetchNextPage(),
-      { rootMargin: "1200px 0px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+  const loading = path ? browse.isLoading : home.isLoading;
 
   // Name of the list: the menu entry it came from, with its group for genres / seasons / rankings
   const group = menus.find((g) => g.items.some((i) => i.path === path));
@@ -139,12 +119,17 @@ function ExploreContent() {
 
       {loading ? (
         <PosterGridSkeleton count={18} />
+      ) : items.length === 0 && loadError ? (
+        <LoadError
+          title="Chưa tải được danh sách này"
+          error={loadError}
+          onRetry={() => void (path ? browse.refetch() : home.refetch())}
+          busy={path ? browse.isFetching : home.isFetching}
+        />
       ) : items.length === 0 ? (
         <div className="glass-card rounded-3xl px-6 py-12">
           <p className="text-base font-semibold text-white">
-            {isError
-              ? "Không tải được danh sách này."
-              : "Chưa có phim nào trong mục này."}
+            Chưa có phim nào trong mục này.
           </p>
           <p className="mt-1 text-sm text-gray-400">
             Thử chọn mục khác ở trên hoặc trong menu.
@@ -159,29 +144,7 @@ function ExploreContent() {
         </div>
       )}
 
-      {/* Next page: loads by itself as the sentinel nears the screen */}
-      {path && hasNextPage && (
-        <div
-          ref={sentinel}
-          className="flex justify-center py-6"
-          aria-live="polite"
-        >
-          {isFetchingNextPage ? (
-            <span
-              className="h-7 w-7 animate-spin rounded-full border-2 border-white/20 border-t-white"
-              aria-label="Đang tải thêm"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => void fetchNextPage()}
-              className={cn(PILL, PILL_IDLE)}
-            >
-              Tải thêm
-            </button>
-          )}
-        </div>
-      )}
+      {path && <LoadMore list={browse} />}
 
       {/* Global Info Modal */}
       <InfoModal />

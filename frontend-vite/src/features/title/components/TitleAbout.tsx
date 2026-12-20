@@ -22,10 +22,7 @@ export function TitleAbout({ t }: { t: TitleView }) {
         <Line label="Diễn viên" value={t.characterNames} />
         <Line label="Studio sản xuất" value={t.meta.Studio} />
         <Line label="Thể loại" value={t.genreNames} />
-        <Line
-          label="Xếp hạng độ tuổi"
-          value={`${t.ageRating} - Thích hợp cho khán giả từ 13 tuổi trở lên. Có chứa các yếu tố tình cảm, tâm lý học đường.`}
-        />
+        <Line label="Xếp hạng độ tuổi" value={t.ageRating} />
       </div>
     </div>
   );

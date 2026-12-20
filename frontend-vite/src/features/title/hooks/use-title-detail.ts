@@ -119,10 +119,8 @@ export function useTitleDetail({
     ? `${detail.ratingPercent} Phù hợp`
     : anime?.rating
       ? `${Math.round(Number(anime.rating) * 10)}% Phù hợp`
-      : "98% Phù hợp";
-  const releaseYear = String(
-    meta.Season || (anime?.year ? String(anime.year) : "2025"),
-  );
+      : "";
+  const releaseYear = String(meta.Season || anime?.year || "");
   const totalEpisodes = detail?.episodes?.length || 0;
   const duration =
     seasons.length > 1
@@ -131,16 +129,16 @@ export function useTitleDetail({
           meta["Thời lượng"] ||
             (totalEpisodes > 0
               ? `${totalEpisodes} tập`
-              : selectedAnime?.latestEpisode || detail?.status || "HD Vietsub"),
+              : selectedAnime?.latestEpisode || detail?.status || ""),
         );
-  const ageRating = String(meta.Rating || "T16");
+  const ageRating = String(meta.Rating || "");
   // "PG-13 - Teens 13 tuổi trở lên" -> boxed code + plain description, like Netflix
   const [ageCode, ...ageNoteParts] = ageRating.split(" - ");
   const ageNote = ageNoteParts.join(" - ");
   const episodeThumb =
     (seasonSlug && (seasonRes?.data?.banner || seasonRes?.data?.backdrop)) ||
     backdrop;
-  const quality = anime?.quality || "HD";
+  const quality = anime?.quality || "";
 
   const episodeChunks = useMemo(() => {
     if (episodes.length <= CHUNK_SIZE) return [];

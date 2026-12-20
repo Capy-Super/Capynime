@@ -142,7 +142,9 @@ export function SearchResults({
           role="status"
           className="px-4 py-6 text-center text-sm text-gray-400"
         >
-          Không tìm thấy anime nào cho &ldquo;{box.trimmed}&rdquo;.
+          {box.isError
+            ? "Chưa tìm được, kiểm tra kết nối rồi thử lại."
+            : `Không tìm thấy anime nào cho “${box.trimmed}”.`}
         </p>
       )}
     </section>

@@ -332,15 +332,22 @@ export const animeApi = {
 
   search: async (
     query: string,
-  ): Promise<{ success: boolean; items: AnimeItem[] }> => {
-    if (!query || !query.trim()) return { success: true, items: [] };
+    page = 1,
+  ): Promise<{ success: boolean } & BrowseResult> => {
+    if (!query || !query.trim())
+      return { success: true, items: [], page: 1, totalPages: 1 };
 
     const res = await TypeNormalValue(
       "tim-kiem",
       encodeURIComponent(query.trim()).replace(/%20/g, "+"),
-      1,
+      page,
       true,
     );
-    return { success: true, items: res.items.map(toItem) };
+    return {
+      success: true,
+      items: res.items.map(toItem),
+      page,
+      totalPages: Math.max(res.maxPage || 1, page),
+    };
   },
 };

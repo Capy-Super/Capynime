@@ -22,7 +22,7 @@ export function useSearchBox() {
 
   const trimmed = query.trim();
   const debounced = useDebounce(trimmed, 350);
-  const { data, isFetching } = useSearchQuery(debounced);
+  const { data, isFetching, isError } = useSearchQuery(debounced);
 
   const close = useCallback(() => {
     setIsResultsOpen(false);
@@ -61,6 +61,7 @@ export function useSearchBox() {
     formRef,
     inputRef,
     results: data?.items ?? [],
+    isError,
     isWaiting: isFetching || debounced !== trimmed,
     showResults: isResultsOpen && trimmed.length > 0,
     type: (value: string) => {

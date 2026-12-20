@@ -44,7 +44,10 @@ export function HeroCard({
     .slice(0, 4);
 
   return (
-    <section className="relative w-full px-4 md:px-12 pt-4 md:pt-6 select-none">
+    <section
+      {...hero.holdProps}
+      className="relative w-full px-4 md:px-12 pt-4 md:pt-6 select-none"
+    >
       {/* bottom margin leaves room for the slide picker hanging over the card edge */}
       <div className="relative mb-14 md:mb-12">
         {/* on desktop the card's aspect ratio makes the 58%-wide image area exactly 16:9, so banners show uncropped */}

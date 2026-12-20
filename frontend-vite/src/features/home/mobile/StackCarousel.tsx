@@ -127,10 +127,7 @@ export function StackCarousel({ items }: { items: AnimeItem[] }) {
               {/* same badges as the desktop ranked cards */}
               <span className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
                 <span className="rounded border border-white/15 bg-[#202020]/90 px-2 py-0.5 text-[11px] font-bold text-gray-200 shadow-sm">
-                  PĐ. {episode || "Full"}
-                </span>
-                <span className="rounded border border-emerald-400/30 bg-emerald-600/90 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
-                  TM. {episode || "HD"}
+                  {episode ? `Tập ${episode}` : "Trọn bộ"}
                 </span>
               </span>
             </button>

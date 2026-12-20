@@ -64,7 +64,8 @@ export function useHomeQuery() {
       }
       return home;
     },
-    placeholderData: () => {
+    // as data already out of date: it is refreshed at once, and still there when that fails
+    initialData: () => {
       try {
         return (
           (JSON.parse(
@@ -75,6 +76,7 @@ export function useHomeQuery() {
         return undefined;
       }
     },
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
@@ -119,6 +121,19 @@ export function useSearchQuery(query: string) {
   return useQuery({
     ...searchQuery(query),
     enabled: Boolean(query && query.trim().length > 0),
+  });
+}
+
+/** Every page of a search, one more each time the viewer nears the end (the search page) */
+export function useSearchPages(query: string) {
+  return useInfiniteQuery({
+    queryKey: ["anime", "search-all", query] as const,
+    queryFn: ({ pageParam }) => animeApi.search(query, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last, all) =>
+      all.length < last.totalPages ? all.length + 1 : undefined,
+    enabled: Boolean(query),
+    staleTime: 2 * 60 * 1000,
   });
 }
 

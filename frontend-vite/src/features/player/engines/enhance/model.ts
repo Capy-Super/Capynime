@@ -1,5 +1,12 @@
 // The arithmetic of the picture and sound enhancers, kept apart from WebGL / WebGPU / Web Audio so it can be tested.
 
+/**
+ * "CapyCinema", the picture and sound enhancers of the player. Off: its button is hidden and a choice made while it
+ * was there is not applied (it could not be turned off again). To bring it back, set this and CINEMA_ENABLED in
+ * avs-helper-extension/manifest-v3/scripts/utils.ts, which puts the enhancers into the player frame.
+ */
+export const CINEMA_ENABLED: boolean = false;
+
 export type UpscaleMode = "off" | "fsr" | "anime4k";
 /** Headphones: binaural (HRTF) virtual speakers; speakers: the same layout folded onto two speakers */
 export type SurroundMode = "headphones" | "speakers";

@@ -17,6 +17,7 @@ import {
   QualitySheet,
   SpeedSheet,
 } from "@/features/player/components/PlayerSheets";
+import { CINEMA_ENABLED } from "@/features/player/engines/enhance/model";
 import { useAutoRetry } from "@/features/player/hooks/use-auto-retry";
 import { useEnhance } from "@/features/player/hooks/use-enhance";
 import {
@@ -222,10 +223,11 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
                   ? openSheet("episodes")
                   : undefined
               }
-              enhance={{
-                active: enhance.surround || enhance.color || enhance.upscale !== "off",
-                onOpen: openSheet("enhance"),
-              }}
+              enhance={
+                CINEMA_ENABLED
+                  ? { active: enhance.active, onOpen: openSheet("enhance") }
+                  : undefined
+              }
               quality={
                 quality.levels
                   ? { label: quality.label, onOpen: openSheet("quality") }
@@ -299,7 +301,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
             onClose={() => setSheet(null)}
           />
         )}
-        {sheet === "enhance" && (
+        {CINEMA_ENABLED && sheet === "enhance" && (
           <EnhanceSheet
             view={enhance}
             anchorX={anchorX}
