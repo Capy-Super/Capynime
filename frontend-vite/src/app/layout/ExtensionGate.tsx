@@ -5,7 +5,7 @@ import { useState } from "react";
 import { type Device, deviceOf } from "@/app/layout/device";
 
 /** Older builds lose the source Referer when Chrome restarts them and hand any site's cookies to the page */
-export const MIN_EXTENSION_VERSION = "1.0.48";
+export const MIN_EXTENSION_VERSION = "1.1.0";
 // published by .github/workflows/extension-release.yml; GitHub searches release titles ("Capynime Extension x.y.z"),
 // not tags
 const RELEASES = "https://github.com/Capy-Super/Capynime/releases";

@@ -21,6 +21,7 @@ import {
 import { subscribeSourceHost } from "@/core/source/hosts";
 import { queryClient } from "@/app/query-client";
 import { installBackButton } from "@/platform/back";
+import { shareLibrary } from "@/platform/extension";
 import { watchInstallPrompt } from "@/platform/install-prompt";
 import { watchNetwork } from "@/platform/network";
 import { isNativeApp } from "@/platform/transport";
@@ -102,6 +103,8 @@ createRoot(document.getElementById("root")!).render(
 );
 
 reportVitals();
+// the extension's popup and notices work from this
+if (!isNativeApp) shareLibrary();
 
 // dev only: await __capyCapture("<slug>") saves a source fixture (core/source/capture.ts)
 if (import.meta.env.DEV) void import("@/core/source/capture");

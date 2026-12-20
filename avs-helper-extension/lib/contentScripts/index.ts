@@ -1,7 +1,7 @@
 /* eslint-disable no-undef */
 // The bridge on the web's pages: DOM events from the page (npm client-ext-animevsub-helper) to the worker and back.
 import { version } from "../../package.json"
-import type { Message, Reply, RequestOption } from "../messages"
+import type { AppMessage, Message, Reply, RequestOption } from "../messages"
 
 /** Asks the worker; always answers, also when this page outlived the extension it was opened with */
 async function ask(message: Message): Promise<Reply> {
@@ -64,7 +64,18 @@ listen<{ id: string; referrers: Record<string, string> }>(
   }
 )
 
+// the web's own questions (frontend-vite/src/platform/extension.ts); anything else is not passed on
+const APP_TYPES = new Set(["library", "popup", "notify"])
+listen<{ id: string; message: AppMessage }>(
+  "capy:ask",
+  async ({ id, message }) => {
+    if (!APP_TYPES.has(message?.type)) return
+    emit("capy:answer", { id, reply: await ask(message) })
+  }
+)
+
 Object.assign(document.documentElement.dataset, {
+  capyApp: "1",
   httpVersion: version,
   httpAllow: "true",
   tabsApi: "false",

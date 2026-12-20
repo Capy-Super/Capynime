@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Capynime</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon-48.png" alt="" width="32" height="32" />
+      <strong>Capy<span>nime</span></strong>
+      <button id="home" type="button">Mở web</button>
+    </header>
+
+    <form id="search">
+      <input id="query" type="search" aria-label="Tên anime" placeholder="Tìm anime..." autocomplete="off" autofocus />
+      <button type="submit">Tìm</button>
+    </form>
+
+    <p id="update" hidden></p>
+
+    <section id="fresh" hidden>
+      <h2>Tập mới</h2>
+      <ul></ul>
+    </section>
+    <section id="watching" hidden>
+      <h2>Đang xem</h2>
+      <ul></ul>
+    </section>
+    <p id="empty" hidden>Phim bạn xem trên Capynime sẽ hiện ở đây.</p>
+
+    <label>
+      <input id="notify" type="checkbox" role="switch" />
+      <span>Báo khi phim trong danh sách có tập mới</span>
+    </label>
+
+    <footer>
+      <span id="source" role="status">Đang kiểm tra nguồn...</span>
+      <a id="verify" target="_blank" rel="noreferrer" hidden>Xác minh</a>
+      <span id="version"></span>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-// What the content script asks the worker, over chrome.runtime.sendMessage, and what comes back.
+// What the content scripts and the popup ask the worker, over chrome.runtime.sendMessage, and what comes back.
 
 export interface RequestOption {
   url: string
@@ -18,11 +18,35 @@ export interface RequestResponse {
   status: number
 }
 
+/** "verify": the source wants its browser check passed, which only the viewer can do on its page */
+export interface SourceState {
+  host: string
+  state: "ok" | "verify" | "down"
+}
+
+export interface PopupState {
+  version: string
+  notify: boolean
+  fresh: { slug: string; title: string; episode: string }[]
+  watching: { slug: string; title: string; ep: string; episode: string }[]
+  update: string | null
+}
+
+/** What a page of the web may ask for besides requests, through "capy:ask" (contentScripts/index.ts) */
+export type AppMessage =
+  | { type: "library"; library: unknown }
+  | { type: "popup" }
+  | { type: "notify"; on: boolean }
+
 export type Message =
+  | AppMessage
   | { type: "request"; request: RequestOption }
   | { type: "abort"; signalId: string }
   | { type: "referrers"; referrers: Record<string, string> }
+  | { type: "open"; slug?: string; ep?: string; query?: string }
+  | { type: "seen" }
+  | { type: "source" }
 
 export type Reply =
-  | { ok: true; res?: RequestResponse }
+  | { ok: true; res?: unknown }
   | { ok: false; error: { name: string; message: string } }

@@ -28,4 +28,12 @@ Then open `edge://extensions` (or `chrome://extensions`), enable Developer mode,
   replaced in one call, and only when the host changed (`lib/background/logic/install-referers.ts`).
 - The fixed rules (ads of the player, Google avatars) are a file the manifest declares, written by `scripts/prepare.ts`
   from `lib/background/logic/static-rules.ts`.
-- The toolbar icon opens the web.
+- The toolbar popup (`lib/assets/popup.*`): search, what is being watched, new episodes, how the source is doing.
+- New-episode notices, off until the viewer switches them on: every 30 minutes the worker reads the source's home page
+  and compares it with the titles the web told it about (`lib/background/follow.ts`).
+- Once a day it asks GitHub for a newer release of itself; an unpacked extension does not update on its own.
+- `capy <name>` in the address bar and "Tìm trên Capynime" on selected text search the web; titles at the source get a
+  "Mở trong Capynime" button.
+
+No `key` in the manifest on purpose: it would fix the id (which `chrome.storage.sync` needs to work across computers),
+but an unpacked extension updated in place to another id vanishes on "Reload" until the browser restarts.

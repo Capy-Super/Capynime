@@ -7,6 +7,7 @@ import { nextAiring, untilAir } from "@/core/schedule";
 import { useHistoryStore } from "@/core/stores/history";
 import { EmptyShelf } from "@/features/library/components/EmptyShelf";
 import { LibraryPage } from "@/features/library/components/LibraryPage";
+import { NoticesToggle } from "@/features/library/components/NoticesToggle";
 import { InfoModal, PosterImg, useUIStore } from "@/features/title";
 
 /** Upcoming titles the viewer asked to hear about, and whether they have an episode by now */
@@ -21,6 +22,9 @@ export default function RemindersPage() {
 
   return (
     <LibraryPage poster={reminders[0]?.poster}>
+      <div className="max-w-xl">
+        <NoticesToggle />
+      </div>
       {reminders.length === 0 ? (
         <EmptyShelf
           line="Chưa có lời nhắc nào."

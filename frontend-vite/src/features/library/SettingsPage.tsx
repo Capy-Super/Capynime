@@ -5,6 +5,7 @@ import { useProgressStore } from "@/core/player/progress";
 import { makeBackup, mergeBackup, parseBackup } from "@/core/stores/backup";
 import { useHistoryStore } from "@/core/stores/history";
 import { useSettingsStore } from "@/core/stores/settings";
+import { NoticesToggle } from "@/features/library/components/NoticesToggle";
 import { AboutSection } from "@/features/library/components/AboutSection";
 import { PlaybackToggles } from "@/features/player";
 import { Toggle } from "@/shared/ui/Toggle";
@@ -59,7 +60,7 @@ export default function SettingsPage() {
       </h1>
 
       <section className="glass-card space-y-1 rounded-3xl px-5 pb-2 pt-5">
-        <h2 className="text-sm font-semibold text-gray-400">Phát video</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Phát và thông báo</h2>
         <PlaybackToggles />
         <Toggle
           label="Tiết kiệm dữ liệu"
@@ -67,6 +68,7 @@ export default function SettingsPage() {
           on={dataSaver}
           onChange={setDataSaver}
         />
+        <NoticesToggle />
       </section>
 
       <section className="glass-card space-y-4 rounded-3xl p-5">

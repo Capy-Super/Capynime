@@ -10,6 +10,11 @@ const ICONS = Object.fromEntries(
   [16, 32, 48, 128].map((size) => [size, `./assets/icon-${size}.png`])
 )
 
+/** Sites named like the source that are not it */
+const LOOKALIKES: string[] = fs.readJSONSync(
+  r("../../frontend-vite/src/core/source/hosts.json")
+).lookalikes
+
 export async function getManifest() {
   const pkg = (await fs.readJSON(r("package.json"))) as typeof PkgType
 
@@ -27,10 +32,18 @@ export async function getManifest() {
     },
     icons: ICONS,
     action: {
-      default_title: "Mở Capynime",
+      default_title: "Capynime",
+      default_popup: "./assets/popup.html",
       default_icon: ICONS
     },
-    permissions: ["declarativeNetRequest", "storage"],
+    permissions: [
+      "declarativeNetRequest",
+      "storage",
+      "alarms",
+      "notifications",
+      "contextMenus"
+    ],
+    omnibox: { keyword: "capy" },
     declarative_net_request: {
       rule_resources: [{ id: "fixed", enabled: true, path: "rules.json" }]
     },
@@ -47,6 +60,13 @@ export async function getManifest() {
         js: ["./dist/contentScripts/index.global.js"]
       },
       {
+        // "Mở trong Capynime" on the titles of the source, whatever its domain is this month
+        matches: ["https://*/*"],
+        include_globs: ["https://animevietsub.*/phim/*", "https://www.animevietsub.*/phim/*"],
+        exclude_globs: LOOKALIKES.map((host) => `https://${host}/*`),
+        js: ["./assets/source-page.js"]
+      },
+      {
         // Ad shield + remote control inside the source player page, and the picture/sound enhancers it drives
         // (player-enhance.js must come first: the bridge looks for window.__capyEnhance); inert unless the web
         // embedded it
@@ -60,6 +80,10 @@ export async function getManifest() {
         ]
       }
     ] as Manifest.WebExtensionManifest["content_scripts"],
+    // the button on the source's pages shows the app's icon
+    web_accessible_resources: [
+      { resources: ["assets/icon-48.png"], matches: ["https://*/*"] }
+    ],
     content_security_policy: {
       extension_pages: isDev
         ? `script-src 'self' http://localhost:${port}; object-src 'self' http://localhost:${port}`
