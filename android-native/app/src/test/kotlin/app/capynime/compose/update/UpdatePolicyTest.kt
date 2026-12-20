@@ -7,7 +7,7 @@ import org.junit.Test
 import java.security.MessageDigest
 
 class UpdatePolicyTest {
-    private val repo = "CodeForFee/anime-cinema-vite"
+    private val repo = "Capy-Super/Capynime"
     private val apk = "Capynime-native-release.apk"
 
     private fun release(tag: String, asset: String = apk, size: Long = 1024, draft: Boolean = false, prerelease: Boolean = false, digest: String? = null): JSONObject =
