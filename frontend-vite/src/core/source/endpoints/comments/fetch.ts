@@ -1,6 +1,6 @@
 // The source's comment thread (/ajax/comment, read by its comment.js) and the viewer's account on the source.
 // Requests carry the viewer's source session: browser extension cookies or the app's native cookie jar.
-import { load } from "cheerio/slim";
+import { parse } from "@/core/configure";
 import { md5 } from "@/core/source/md5";
 import { get, post } from "@/core/source/transport";
 
@@ -123,7 +123,7 @@ export async function Me(): Promise<SourceUser | null> {
   const user = parseUser(html);
   if (user) return user;
   // A challenge/error page is not proof that an existing session expired.
-  if (/isLogin:\s*false/.test(html) || load(html)("form#SignInForm input[name='password']").length)
+  if (/isLogin:\s*false/.test(html) || (await parse("login", html)).hasForm)
     return null;
   throw new Error("Nguồn chưa xác nhận phiên đăng nhập. Hãy mở trang AnimeVietsub để kiểm tra.");
 }
@@ -138,7 +138,7 @@ export async function Logout() {
 export async function Login(email: string, password: string): Promise<SourceUser> {
   if (!email.trim() || !password) throw new Error("Vui lòng nhập tài khoản và mật khẩu");
   const form = (await get("/account/login/")).data;
-  const csrf = load(form)("input[name='_csrf']").attr("value");
+  const { csrf } = await parse("login", form);
   if (!csrf) {
     const already = parseUser(form);
     if (already) return already;

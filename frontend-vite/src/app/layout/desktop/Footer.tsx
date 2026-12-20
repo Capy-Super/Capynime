@@ -9,7 +9,7 @@ export const Footer: React.FC = () => {
         {/* Brand */}
         <div className="flex items-center gap-3">
           <img
-            src="/app-icon.png"
+            src="/logo.webp"
             alt=""
             width={32}
             height={32}

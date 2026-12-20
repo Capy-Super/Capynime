@@ -66,7 +66,7 @@ export function TitleHero({ t }: { t: TitleView }) {
               variant="unstyled"
               size="unstyled"
               onClick={() => t.play()}
-              className="bg-white hover:bg-white/90 text-black font-extrabold px-6 h-10 rounded-[4px] shadow-lg flex items-center gap-2 text-sm sm:text-base cursor-pointer"
+              className="bg-white hover:bg-white/90 text-black font-bold px-6 h-10 rounded-[4px] shadow-lg flex items-center gap-2 text-sm sm:text-base cursor-pointer"
             >
               <Play className="fill-current w-4 h-4 text-black mr-1" />
               <span>Phát</span>
