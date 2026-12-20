@@ -50,7 +50,7 @@ One owner per file. If your scope overlaps an open row, do not edit â€” see
 - [ ] B-004 existing log/20261024T1110Z-claude-opus-5-5-9290e952.md lacks agent frontmatter; godkit verify reports no-identity. Original history preserved; new T-002 task/log have identity (2026-10-24, gpt-6).
 - [x] B-005 Referer rules without initiatorDomains: rewritten in avs-helper-extension/lib/background/logic/install-referers.ts, scoped to the extension id and allowlist hosts (2026-12-21, claude-opus-5-5).
 - [x] B-008 watch page errors on reload: extension removed all rules, then added them (install-rules.ts, a moment without Referer on every page load); failed episode list cached as "no episodes" (core/anime-api.ts); retry reused an expired hash (use-watch-session.ts); bridge error survived a retry (iframe-bridge.ts); no-data-yet shown as an error (WatchPage.tsx). To confirm on the real source (2026-12-21, claude-opus-5-5).
-- [ ] B-009 android-native updater sees no update since the repository moved to Capy-Super/Capynime: UpdatePolicy.assetUrl compares the download path with BuildConfig.GITHUB_REPO ("CodeForFee/anime-cinema-vite", android-native/app/build.gradle.kts:31), and GitHub answers with the new path. Installed apps (1.2.5 and older) need one manual APK install after the constant is fixed, or the repository its old name (2026-12-21, claude-opus-5-5).
+- [x] B-009 Android updater saw no update since the repository moved: GITHUB_REPO in android-native/app/build.gradle.kts:31 now Capy-Super/Capynime. Apps up to 1.2.5 compare with the old path and need one manual install of the next native release (2026-12-21, claude-opus-5-5).
 - [ ] B-006 avs-helper-extension toolchain: vite 2.9/4.5, vitest 0.24/0.34, tsup 6, @tachibana-shin/webext-bridge 6.0.0-rc3, webextension-polyfill 0.9 (no types; lib tsc has pre-existing implicit-any errors). cookie bumped to 0.7.2 only.
 - [ ] B-007 server switch (UX plan wave 2 item 0) blocked: no real source contract. Built-in browser cannot open the source and Node gets HTTP 403. Capture with `await __capyCapture("<slug>")` in the dev app + extension (frontend-vite/src/core/source/capture.ts), or a DevTools copy of the source site's own server-button request; then parse servers in endpoints/episodes, add the row in WatchPanels.tsx and fail over on useStreamHealth "error".
 
@@ -61,6 +61,7 @@ One owner per file. If your scope overlaps an open row, do not edit â€” see
 - 2026-12-21: No backend, AnimeVietsub only, no Svelte/Next rewrite; the extension stays the way in and is called Capynime everywhere a viewer sees it (user) - claude-opus-5-5
 - 2026-12-21: CapyCinema hidden, code kept: CINEMA_ENABLED in engines/enhance/model.ts and avs-helper-extension/manifest-v3/scripts/utils.ts (user) - claude-opus-5-5
 - 2026-12-21: The extension worker's file name carries the version; Chrome keeps running the old script of an unpacked extension replaced while the browser is closed - claude-opus-5-5
+- 2026-12-21: No backup in the Chrome account (chrome.storage.sync): it needs a manifest "key", and with one an unpacked extension updated in place vanishes on Reload - claude-opus-5-5
 
 ## Last 3 handoffs
 

@@ -43,10 +43,12 @@ export function ShareButton({ watch }: { watch: WatchSession }) {
     <button
       type="button"
       onClick={() => void share()}
-      className="glass-pill flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold text-gray-200 transition-colors hover:text-white"
+      className="glass-pill flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3 sm:px-4 text-sm font-semibold text-gray-200 transition-colors hover:text-white"
     >
       <Icon aria-hidden className="h-3.5 w-3.5" />
-      <span role="status">{result ?? "Chia sẻ"}</span>
+      <span role="status" className={result ? undefined : "max-sm:sr-only"}>
+        {result ?? "Chia sẻ"}
+      </span>
     </button>
   );
 }

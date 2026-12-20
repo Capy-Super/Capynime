@@ -58,6 +58,12 @@ const image = (url?: string) =>
 const finite = (n?: number) =>
   typeof n === "number" && Number.isFinite(n) ? n : undefined;
 
+/** A score out of ten; some of the source's lists put a count of votes in its place */
+const score = (n?: number) =>
+  finite(n) !== undefined && (n as number) > 0 && (n as number) <= 10
+    ? n
+    : undefined;
+
 function toItem(post: TPost): AnimeItem {
   const poster = image(post.image);
   const episode =
@@ -74,7 +80,7 @@ function toItem(post: TPost): AnimeItem {
     episode,
     quality: post.quality || undefined,
     views: finite(post.views)?.toLocaleString("vi-VN"),
-    rating: finite(post.rate),
+    rating: score(post.rate),
     year: finite(post.year),
     genres: post.genre.map((g) => g.name),
     synopsis: post.description,

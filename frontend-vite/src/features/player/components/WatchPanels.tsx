@@ -70,7 +70,7 @@ export function WatchTopBar({ watch }: { watch: WatchSession }) {
         className="glass-pill inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-gray-200 transition-colors hover:text-white"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Quay lại</span>
+        <span className="whitespace-nowrap">Quay lại</span>
       </Link>
       <div className="flex gap-2">
         <ShareButton watch={watch} />
@@ -87,7 +87,7 @@ export function WatchTopBar({ watch }: { watch: WatchSession }) {
           <Heart
             className={`w-3.5 h-3.5 ${watch.isFavorite ? "fill-current" : ""}`}
           />
-          <span>{watch.isFavorite ? "Đã yêu thích" : "Yêu thích"}</span>
+          <span>{watch.isFavorite ? "Đã lưu" : "Lưu"}</span>
         </Button>
       </div>
     </div>

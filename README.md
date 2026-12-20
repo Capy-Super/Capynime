@@ -56,7 +56,9 @@ It ships in two forms that share one code base:
 
 **Browsing**
 - Home with a featured slider, a top 10 and lazy-loaded shelves.
-- Explore by genre, search, watch history and favorites.
+- Explore with the source's filters (type, genres, season, year, order), or let it pick a title.
+- "Của tôi": what is being watched, the saved list by status, reminders for upcoming titles, statistics. All on the device.
+- A countdown to the next episode, and a shelf for the genre the viewer watches most.
 
 **Player** (the app draws its own controls over the source player, the same on every device)
 - Double tap either side to seek 10 s, swipe sideways to scrub.
@@ -64,6 +66,7 @@ It ships in two forms that share one code base:
 - Speed and episode menus open as drop-up popups anchored to their button on desktop.
 - Cinema mode that grows the player smoothly and keeps it centered.
 - Per-episode resume position, next-episode card and skip intro.
+- Press and hold for 2x, speeds in steps of 0.05, a sleep timer, and links to the moment being watched.
 
 **Desktop keyboard shortcuts**
 
@@ -72,10 +75,15 @@ It ships in two forms that share one code base:
 | `Space` / `K` | Play or pause | `M` | Mute |
 | `←` / `→` | Seek 10 s | `F` | Full screen |
 | `↑` / `↓` | Volume | `T` | Cinema mode |
+| `0` - `9` | Jump to 0 - 90 % | `N` | Next episode |
+| `<` / `>` | Slower, faster | `S` | Skip the opening |
+| `?` | This table | | |
 
 **Other**
 - Ad blocking at the network layer and inside the player page.
 - Catalog answers are cached in IndexedDB, so returning viewers see pages immediately.
+- Data saver: 480p unless picked, small pictures, no trailers that play by themselves.
+- The extension tells about new episodes (off until switched on), and has a popup with search and what is being watched.
 
 ## Repository layout
 
