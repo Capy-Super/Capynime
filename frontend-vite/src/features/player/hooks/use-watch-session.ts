@@ -22,9 +22,25 @@ import { rememberPlayerOrigin } from "@/platform/preconnect";
  * off, else the first), its stream, the history entry, and moving on to the next episode.
  */
 export function useWatchSession() {
-  const { slug, ep: requested = "" } = useSearch({ from: "/watch" });
+  const { slug, ep: requested = "", t } = useSearch({ from: "/watch" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // ?t= of a shared link counts once, for the episode it came with; a reload later resumes as usual
+  const [shared] = useState({ slug, ep: requested, at: Number(t) });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
+  useEffect(() => {
+    if (t)
+      void navigate({
+        to: "/watch",
+        search: { slug, ep: requested || undefined },
+        replace: true,
+        resetScroll: false,
+      });
+  }, []);
+  const startAt =
+    shared.at > 0 && shared.slug === slug && shared.ep === requested
+      ? shared.at
+      : undefined;
   const addToHistory = useHistoryStore((s) => s.addToHistory);
   const getAnimeHistory = useHistoryStore((s) => s.getAnimeHistory);
   const favorites = useHistoryStore((s) => s.favorites);
@@ -103,6 +119,7 @@ export function useWatchSession() {
       episodeSlug: episode.name,
       episodeId: episode.id,
       episodeName: formatEpisodeName(episode.name),
+      genres: anime.genres,
       timestamp: Date.now(),
     });
   }, [
@@ -133,6 +150,7 @@ export function useWatchSession() {
     switchingPart,
     episodes,
     episode,
+    startAt,
     episodeName: episode ? formatEpisodeName(episode.name) : "",
     streamData,
     streamFailed: stream.isError && !stream.isFetching && !renewing,

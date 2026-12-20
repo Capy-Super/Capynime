@@ -6,6 +6,8 @@ import { visualizer } from "rollup-plugin-visualizer"
 import { VitePWA } from "vite-plugin-pwa"
 import { defineConfig } from "vitest/config"
 
+import pkg from "./package.json" with { type: "json" }
+
 const src = fileURLToPath(new URL("./src", import.meta.url))
 
 export default defineConfig(({ mode }) => ({
@@ -33,6 +35,11 @@ export default defineConfig(({ mode }) => ({
         background_color: "#0b0b0f",
         display: "standalone",
         orientation: "any",
+        shortcuts: [
+          { name: "Tìm kiếm", url: "/search" },
+          { name: "Lịch chiếu", url: "/schedule" },
+          { name: "Của tôi", url: "/history" }
+        ],
         icons: [
           { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
           { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
@@ -52,6 +59,7 @@ export default defineConfig(({ mode }) => ({
     // pnpm analyze -> dist/stats.html
     mode === "analyze" ? visualizer({ filename: "dist/stats.html", gzipSize: true }) : null
   ],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
     alias: { "@": src }
   },

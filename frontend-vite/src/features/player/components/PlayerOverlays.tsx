@@ -106,11 +106,13 @@ export function NextUpCard({
   ended,
   autoPlay,
   onPlay,
+  onAutoPlay,
   onDismiss,
 }: {
   label: string;
   ended: boolean;
   autoPlay: boolean;
+  onAutoPlay: (on: boolean) => void;
   onPlay: () => void;
   onDismiss: () => void;
 }) {
@@ -124,6 +126,15 @@ export function NextUpCard({
           Tập tiếp theo
         </p>
         <p className="truncate text-sm font-semibold">{label}</p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoPlay}
+          onClick={() => onAutoPlay(!autoPlay)}
+          className="-ml-1 rounded px-1 py-0.5 text-xs text-white/75 underline-offset-2 hover:text-white hover:underline"
+        >
+          {autoPlay ? "Tự phát: bật" : "Tự phát: tắt"}
+        </button>
       </div>
       <button
         type="button"

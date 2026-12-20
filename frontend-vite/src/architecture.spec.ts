@@ -107,8 +107,8 @@ test("mobile/ and desktop/ code never import each other", () => {
 
 // Files that were already longer when this limit came: they may shrink, never grow. Split one, drop its line.
 const LONG_ALREADY: Record<string, number> = {
-  "features/player/components/CinemaPlayer.tsx": 353,
-  "features/player/components/PlayerSheets.tsx": 314,
+  "features/player/components/CinemaPlayer.tsx": 340,
+  "features/player/components/PlayerSheets.tsx": 262,
   "features/player/components/control-parts.tsx": 285,
   "features/title/components/AnimeDetailTabs.tsx": 284,
   "shared/ui/dropdown-menu.tsx": 349,

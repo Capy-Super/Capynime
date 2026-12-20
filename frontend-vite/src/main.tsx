@@ -21,6 +21,7 @@ import {
 import { subscribeSourceHost } from "@/core/source/hosts";
 import { queryClient } from "@/app/query-client";
 import { installBackButton } from "@/platform/back";
+import { watchInstallPrompt } from "@/platform/install-prompt";
 import { watchNetwork } from "@/platform/network";
 import { isNativeApp } from "@/platform/transport";
 import { reportVitals } from "@/platform/vitals";
@@ -70,6 +71,7 @@ if (!isNativeApp) {
 
 installBackButton(goBack);
 watchNetwork();
+if (!isNativeApp) watchInstallPrompt();
 // If the source moved to another domain, find it (docs/SOURCE-DOMAINS.md); in the background, the page does not wait
 void Promise.resolve(syncSourceReferer()).catch(() => undefined);
 subscribeSourceHost(() => {

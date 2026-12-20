@@ -49,7 +49,7 @@ export default function WatchPage() {
       <WatchTopBar watch={watch} />
 
       {nothingToPlay ? (
-        <NoEpisodes />
+        <NoEpisodes anime={anime} />
       ) : (
         <CinemaPlayer
           embedUrl={streamData?.embedUrl}
@@ -67,6 +67,7 @@ export default function WatchPage() {
           onNextEpisode={watch.playNext}
           hasNextEpisode={watch.hasNext}
           onNearEnd={watch.prefetchNext}
+          startAt={watch.startAt}
           skipLookup={watch.skipLookup || undefined}
         />
       )}

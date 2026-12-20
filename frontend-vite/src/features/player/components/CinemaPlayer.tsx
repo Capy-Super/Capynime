@@ -10,13 +10,10 @@ import {
   WeakNetworkHint,
 } from "@/features/player/components/PlayerOverlays";
 import { PlayerError } from "@/features/player/components/PlayerError";
-import { EnhanceSheet } from "@/features/player/components/EnhanceSheet";
-import { PlaybackToggles } from "@/features/player/components/PlaybackToggles";
 import {
-  EpisodeSheet,
-  QualitySheet,
-  SpeedSheet,
-} from "@/features/player/components/PlayerSheets";
+  ActiveSheet,
+  type SheetKind,
+} from "@/features/player/components/ActiveSheet";
 import { CINEMA_ENABLED } from "@/features/player/engines/enhance/model";
 import { useAutoRetry } from "@/features/player/hooks/use-auto-retry";
 import { useEnhance } from "@/features/player/hooks/use-enhance";
@@ -25,6 +22,7 @@ import {
   usePlayerSession,
 } from "@/features/player/hooks/use-player-session";
 import { useQuality } from "@/features/player/hooks/use-quality";
+import { useSleepTimer } from "@/features/player/hooks/use-sleep-timer";
 import { usePlayerStore } from "@/features/player/store";
 import { useFormFactor } from "@/shared/lib/form-factor";
 import { cn } from "@/shared/lib/utils";
@@ -76,7 +74,9 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
   const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
   const toggleTheaterMode = usePlayerStore((s) => s.toggleTheaterMode);
   const autoPlayNext = usePlayerStore((s) => s.autoPlayNext);
+  const setAutoPlayNext = usePlayerStore((s) => s.setAutoPlayNext);
   const setSpeed = usePlayerStore((s) => s.setSpeed);
+  const setSleep = usePlayerStore((s) => s.setSleep);
   // "Thử lại" loads the frame again (and asks the source for the stream again)
   const [attempt, setAttempt] = useState(0);
   const retry = () => {
@@ -87,9 +87,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [brightness, setBrightness] = useState(1);
-  const [sheet, setSheet] = useState<
-    "speed" | "episodes" | "quality" | "enhance" | null
-  >(null);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [anchorX, setAnchorX] = useState(0);
 
   const session = usePlayerSession(
@@ -98,6 +96,14 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
     attempt,
   );
   const { state, bridge, isFullscreen } = session;
+  const setRate = (rate: number) => {
+    bridge.send("rate", rate);
+    setSpeed(rate);
+  };
+  const { stopAfterEpisode } = useSleepTimer(() => {
+    bridge.send("pause");
+    videoRef.current?.pause();
+  }, props.progressKey);
   const quality = useQuality({ ...bridge, state }, props.progressKey);
   const source = embedUrl ? undefined : sources?.[0];
   const enhance = useEnhance(bridge, videoRef, Boolean(source));
@@ -180,6 +186,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
         {showError && (
           <PlayerError
             refused={refused}
+            problem={`${session.problem ?? (failed ? "stream" : "video")} ${bridge.error ?? ""}`.trim()}
             onRetry={onRefresh ? retry : undefined}
           />
         )}
@@ -216,6 +223,8 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
               brightness={brightness}
               onBrightness={setBrightness}
               onOpenSpeed={openSheet("speed")}
+              onRate={setRate}
+              onSkip={session.skip?.onSkip}
               isTheater={isTheaterMode}
               onToggleTheater={toggleTheaterMode}
               onOpenEpisodes={
@@ -265,7 +274,11 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
                 : "Tập tiếp"
             }
             ended={state.ended}
-            autoPlay={autoPlayNext}
+            autoPlay={autoPlayNext && !stopAfterEpisode}
+            onAutoPlay={(on) => {
+              setAutoPlayNext(on);
+              if (on && stopAfterEpisode) setSleep(null);
+            }}
             onPlay={onNextEpisode}
             onDismiss={session.dismissNextUp}
           />
@@ -280,43 +293,18 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
           />
         )}
 
-        {sheet === "speed" && state && (
-          <SpeedSheet
-            anchorX={anchorX}
-            rate={state.rate}
-            onSelect={(rate) => {
-              bridge.send("rate", rate);
-              setSpeed(rate);
-            }}
-            footer={<PlaybackToggles />}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {sheet === "quality" && quality.levels && (
-          <QualitySheet
-            anchorX={anchorX}
-            levels={quality.levels}
-            pref={quality.pref}
-            onSelect={quality.choose}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {CINEMA_ENABLED && sheet === "enhance" && (
-          <EnhanceSheet
-            view={enhance}
-            anchorX={anchorX}
-            onClose={() => setSheet(null)}
-          />
-        )}
-        {sheet === "episodes" && episodes && onSelectEpisode && (
-          <EpisodeSheet
-            anchorX={anchorX}
-            episodes={episodes}
-            currentId={currentEpisodeId}
-            onSelect={onSelectEpisode}
-            onClose={() => setSheet(null)}
-          />
-        )}
+        <ActiveSheet
+          kind={sheet}
+          anchorX={anchorX}
+          onClose={() => setSheet(null)}
+          rate={state?.rate}
+          onRate={setRate}
+          quality={quality}
+          enhance={enhance}
+          episodes={episodes}
+          currentEpisodeId={currentEpisodeId}
+          onSelectEpisode={onSelectEpisode}
+        />
 
         {/* biome-ignore lint/a11y/useMediaCaption: the streams are hardsubbed, there is no caption track */}
         <video
@@ -341,7 +329,7 @@ export function CinemaPlayer(props: CinemaPlayerProps) {
             }
           }}
           onEnded={() => {
-            if (autoPlayNext && hasNextEpisode && onNextEpisode)
+            if (autoPlayNext && !stopAfterEpisode && hasNextEpisode && onNextEpisode)
               onNextEpisode();
           }}
         />

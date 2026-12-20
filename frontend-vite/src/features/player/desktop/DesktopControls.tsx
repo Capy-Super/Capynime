@@ -1,10 +1,11 @@
 import {
   Gauge,
+  Keyboard,
   ListVideo,
   RectangleHorizontal,
   SkipForward,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   anchorOf,
@@ -13,59 +14,26 @@ import {
   type ControlsProps,
   ControlsLayer,
   FullscreenButton,
-  QualityChip,
   ROUND,
-  SEEK_STEP,
   SeekBar,
   seekBy,
   TitleBar,
 } from "@/features/player/components/control-parts";
 import { EnhanceChip } from "@/features/player/components/EnhanceChip";
+import {
+  HoldBadge,
+  QualityChip,
+} from "@/features/player/components/QualityChip";
+import { ShortcutHelp } from "@/features/player/components/ShortcutHelp";
 import { useAutoHide } from "@/features/player/hooks/use-auto-hide";
+import { useHoldSpeed } from "@/features/player/hooks/use-hold-speed";
+import { useShortcuts } from "@/features/player/hooks/use-shortcuts";
+import { usePlayerStore } from "@/features/player/store";
 import { cn } from "@/shared/lib/utils";
-
-/** The usual player keys; ignored while typing in a field */
-function useShortcuts(props: ControlsProps, show: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        (e.target as Element).closest(
-          "input, textarea, select, [contenteditable]",
-        )
-      )
-        return;
-      const { state, send } = props;
-      const volume = (delta: number) =>
-        send(
-          "volume",
-          Math.round(
-            Math.min(1, Math.max(0, (state.volume ?? 1) + delta)) * 100,
-          ) / 100,
-        );
-      const key = e.key.toLowerCase();
-      if (key === " " || key === "k") send(state.paused ? "play" : "pause");
-      else if (key === "arrowleft") seekBy(props, -SEEK_STEP);
-      else if (key === "arrowright") seekBy(props, SEEK_STEP);
-      else if (key === "arrowup") volume(0.1);
-      else if (key === "arrowdown") volume(-0.1);
-      else if (key === "m") send("volume", state.volume ? 0 : 1);
-      else if (key === "f") props.onToggleFullscreen();
-      else if (key === "t") props.onToggleTheater();
-      else return;
-      e.preventDefault();
-      show();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-}
 
 /**
  * Desktop: the same controls, driven by mouse and keyboard. Moving the mouse shows them, a click on the picture
- * plays or pauses, a double click toggles full screen; the speed and episode menus pop up from their buttons.
+ * plays or pauses, holding it plays at double speed, a double click toggles full screen; the speed and episode menus pop up from their buttons.
  */
 export default function DesktopControls(props: ControlsProps) {
   const { state, send, isFullscreen } = props;
@@ -73,6 +41,8 @@ export default function DesktopControls(props: ControlsProps) {
   const [scrubbing, setScrubbing] = useState(false);
   const controls = useAutoHide({ paused: state.paused, hold: scrubbing });
   useShortcuts(props, controls.show);
+  const { holding, held, holdProps } = useHoldSpeed(props);
+  const setHelp = usePlayerStore((s) => s.setShowShortcuts);
   const act = (handler: () => void) => () => {
     controls.touch();
     handler();
@@ -82,6 +52,7 @@ export default function DesktopControls(props: ControlsProps) {
     // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard has its own shortcuts (useShortcuts)
     <section
       ref={surfaceRef}
+      {...holdProps}
       aria-label="Điều khiển video"
       className={cn(
         "absolute inset-0 z-10 select-none text-white",
@@ -89,16 +60,19 @@ export default function DesktopControls(props: ControlsProps) {
       )}
       onPointerMove={(e) => e.pointerType === "mouse" && controls.show()}
       onClick={(e) => {
-        if ((e.target as Element).closest("button, input")) return;
+        if (held() || (e.target as Element).closest("button, input, [role=dialog]"))
+          return;
         send(state.paused ? "play" : "pause");
         controls.show();
       }}
       onDoubleClick={(e) =>
-        !(e.target as Element).closest("button, input") &&
+        !(e.target as Element).closest("button, input, [role=dialog]") &&
         props.onToggleFullscreen()
       }
     >
-      <ControlsLayer visible={controls.visible}>
+      {holding && <HoldBadge />}
+      <ShortcutHelp />
+      <ControlsLayer visible={controls.visible && !holding}>
         <TitleBar
           title={props.title}
           episodeName={props.episodeName}
@@ -179,6 +153,15 @@ export default function DesktopControls(props: ControlsProps) {
                 Tập tiếp
               </button>
             )}
+            <button
+              type="button"
+              aria-label="Phím tắt"
+              title="Phím tắt (?)"
+              onClick={act(() => setHelp(true))}
+              className={cn(ROUND, "h-9 w-9 shrink-0")}
+            >
+              <Keyboard aria-hidden className="h-5 w-5" />
+            </button>
             {!isFullscreen && (
               <button
                 type="button"

@@ -40,7 +40,16 @@ export type Hud =
 export function useTouchGestures(
   props: ControlsProps,
   surfaceRef: RefObject<HTMLElement | null>,
-  { locked, toggleVisible }: { locked: boolean; toggleVisible: () => void },
+  {
+    locked,
+    held,
+    toggleVisible,
+  }: {
+    locked: boolean;
+    /** the press is being held for double speed: it is neither a tap nor a swipe */
+    held: () => boolean;
+    toggleVisible: () => void;
+  },
 ) {
   const { state, send, isFullscreen, brightness, onBrightness } = props;
   const [jump, setJump] = useState<{ direction: -1 | 1; key: number } | null>(
@@ -106,6 +115,7 @@ export function useTouchGestures(
     }) => {
       // buttons and the seek bar handle their own pointer
       if ((event.target as Element).closest("button, input")) return;
+      if (held()) return;
       const surface = surfaceRef.current;
       if (!surface) return;
       const rect = surface.getBoundingClientRect();

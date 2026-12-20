@@ -2,7 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CalendarClock, Heart, SkipForward } from "lucide-react";
 
 import type { WatchSession } from "@/features/player/hooks/use-watch-session";
-import { PosterImg } from "@/features/title";
+import { useNextAiring } from "@/core/queries";
+import { untilAir } from "@/core/schedule";
+import { ShareButton } from "@/features/player/components/ShareButton";
+import { PosterImg, ReminderButton } from "@/features/title";
 import { Button } from "@/shared/ui/button";
 import { LoadError } from "@/shared/ui/LoadError";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -39,14 +42,21 @@ export function WatchError({ watch }: { watch: WatchSession }) {
 }
 
 /** In the player's place while the title has nothing to play */
-export function NoEpisodes() {
+export function NoEpisodes({
+  anime,
+}: {
+  anime: NonNullable<WatchSession["anime"]>;
+}) {
+  const left = untilAir(useNextAiring(anime.slug));
   return (
     <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-black p-6 text-center">
       <CalendarClock className="h-12 w-12 text-gray-500" aria-hidden />
       <p className="text-lg font-bold text-white">Phim chưa có tập nào</p>
-      <p className="text-sm text-gray-400">
-        Lưu vào danh sách để xem khi phim lên sóng.
-      </p>
+      {left && <p className="text-sm text-amber-300">{left}</p>}
+      <ReminderButton
+        anime={anime}
+        className="flex h-10 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black transition active:scale-95"
+      />
     </div>
   );
 }
@@ -62,21 +72,24 @@ export function WatchTopBar({ watch }: { watch: WatchSession }) {
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Quay lại</span>
       </Link>
-      <Button
-        variant="unstyled"
-        size="unstyled"
-        onClick={watch.toggleFavorite}
-        className={`h-9 rounded-full px-4 text-sm font-semibold transition-colors flex items-center gap-2 ${
-          watch.isFavorite
-            ? "border border-primaryRed/50 bg-primaryRed/20 text-white shadow-[0_0_18px_rgba(229,9,20,0.35)]"
-            : "glass-pill text-gray-200 hover:text-white"
-        }`}
-      >
-        <Heart
-          className={`w-3.5 h-3.5 ${watch.isFavorite ? "fill-current" : ""}`}
-        />
-        <span>{watch.isFavorite ? "Đã yêu thích" : "Yêu thích"}</span>
-      </Button>
+      <div className="flex gap-2">
+        <ShareButton watch={watch} />
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          onClick={watch.toggleFavorite}
+          className={`h-9 rounded-full px-4 text-sm font-semibold transition-colors flex items-center gap-2 ${
+            watch.isFavorite
+              ? "border border-primaryRed/50 bg-primaryRed/20 text-white shadow-[0_0_18px_rgba(229,9,20,0.35)]"
+              : "glass-pill text-gray-200 hover:text-white"
+          }`}
+        >
+          <Heart
+            className={`w-3.5 h-3.5 ${watch.isFavorite ? "fill-current" : ""}`}
+          />
+          <span>{watch.isFavorite ? "Đã yêu thích" : "Yêu thích"}</span>
+        </Button>
+      </div>
     </div>
   );
 }
@@ -84,6 +97,7 @@ export function WatchTopBar({ watch }: { watch: WatchSession }) {
 /** What is playing, with the next-episode button */
 export function NowPlaying({ watch }: { watch: WatchSession }) {
   const { anime } = watch;
+  const left = untilAir(useNextAiring(anime?.slug));
   if (!anime) return null;
   return (
     <div className="glass-card flex items-center gap-3 rounded-3xl p-3 pr-4 md:p-4">
@@ -106,6 +120,11 @@ export function NowPlaying({ watch }: { watch: WatchSession }) {
           {watch.episodeName}
           {watch.episodes.length > 0 && ` · ${watch.episodes.length} tập`}
         </p>
+        {left && (
+          <p className="truncate text-xs text-amber-300">
+            Tập tiếp theo: {left.toLowerCase()}
+          </p>
+        )}
       </div>
       {watch.hasNext && (
         <Button

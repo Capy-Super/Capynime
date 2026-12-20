@@ -3,22 +3,15 @@ import { Search, SearchX, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useSearchPages } from "@/core/queries";
+import { useSearchesStore } from "@/core/stores/searches";
 import { LoadMore } from "@/features/browse/components/LoadMore";
 import { PosterTile } from "@/features/browse/components/PosterTile";
+import { SearchIdeas } from "@/features/browse/components/SearchIdeas";
 import { uniqueTitles } from "@/features/browse/model/unique-titles";
 import { InfoModal } from "@/features/title";
 import { useDebounce } from "@/shared/lib/useDebounce";
 import { LoadError } from "@/shared/ui/LoadError";
 import { PosterGridSkeleton } from "@/shared/ui/skeletons";
-
-const SUGGESTIONS = [
-  "One Piece",
-  "Chú Thuật Hồi Chiến",
-  "Thám Tử Conan",
-  "Solo Leveling",
-  "Bleach",
-  "Naruto",
-];
 
 /** /search?q=: results as the viewer types. The words are in the address, so a reload or a shared link keeps them */
 export default function SearchPage() {
@@ -48,6 +41,7 @@ export default function SearchPage() {
     });
   }, [query, navigate]);
 
+  const remember = useSearchesStore((s) => s.remember);
   const list = useSearchPages(query);
   const results = useMemo(
     () => uniqueTitles(list.data?.pages.flatMap((page) => page.items) ?? []),
@@ -83,24 +77,16 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-gray-400">Gợi ý:</span>
-        {SUGGESTIONS.map((name) => (
-          <button
-            type="button"
-            key={name}
-            onClick={() => setTyped(name)}
-            className="glass-chip h-9 rounded-full px-4 text-gray-200 transition-colors hover:text-white"
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      {!query && <SearchIdeas onPick={setTyped} />}
 
       {query && list.isPending ? (
         <PosterGridSkeleton />
       ) : results.length > 0 ? (
-        <section className="space-y-4">
+        // a search counts as one once a result of it is used
+        <section
+          className="space-y-4"
+          onClickCapture={() => remember(query)}
+        >
           <h2 className="text-lg font-bold text-white" role="status">
             Kết quả cho &ldquo;{query}&rdquo;
           </h2>

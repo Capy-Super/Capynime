@@ -13,6 +13,11 @@ interface PlayerStoreState {
   /** Jump over openings, recaps and mid-episode endings without asking */
   autoSkip: boolean;
   showShortcuts: boolean;
+  /** "Hẹn giờ tắt" (hooks/use-sleep-timer.ts): when to pause (ms), the minutes picked, or after this episode */
+  sleepAt: number | null;
+  sleepMinutes: number | null;
+  stopAfterEpisode: boolean;
+  setSleep: (after: number | "episode" | null) => void;
   /** The viewer's quality choice, kept on the device and applied to every episode (core/player/pick-quality.ts) */
   quality: QualityPref;
   /** Virtual surround and the upscaler (engines/enhance), kept for every episode */
@@ -45,12 +50,29 @@ export const usePlayerStore = create<PlayerStoreState>()(
       speed: 1,
       autoSkip: false,
       showShortcuts: false,
+      sleepAt: null,
+      sleepMinutes: null,
+      stopAfterEpisode: false,
       quality: "auto",
       surround: false,
       surroundMode: "headphones",
       upscale: "off",
       color: false,
 
+      setSleep: (after) =>
+        set(
+          typeof after === "number"
+            ? {
+                sleepAt: Date.now() + after * 60_000,
+                sleepMinutes: after,
+                stopAfterEpisode: false,
+              }
+            : {
+                sleepAt: null,
+                sleepMinutes: null,
+                stopAfterEpisode: after === "episode",
+              },
+        ),
       setTheaterMode: (val) => set({ isTheaterMode: val }),
       toggleTheaterMode: () =>
         set((state) => ({ isTheaterMode: !state.isTheaterMode })),

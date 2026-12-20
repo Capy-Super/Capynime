@@ -1,14 +1,18 @@
 import { AlertCircle, RotateCw } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
+import { CopyReport } from "@/shared/ui/CopyReport";
 import { REFUSED_HINT, VerifySourceLink } from "@/shared/ui/LoadError";
 
 /** Over the player once it failed for good (the automatic retry did not help either) */
 export function PlayerError({
   refused,
+  problem,
   onRetry,
 }: {
   refused?: boolean;
+  /** what failed, for "Chép thông tin lỗi" */
+  problem: string;
   onRetry?: () => void;
 }) {
   return (
@@ -39,6 +43,7 @@ export function PlayerError({
           </Button>
         )}
       </div>
+      <CopyReport problem={problem} />
     </div>
   );
 }

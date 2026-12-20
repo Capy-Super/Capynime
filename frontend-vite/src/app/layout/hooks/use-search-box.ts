@@ -3,6 +3,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSearchQuery } from "@/core/queries";
+import { useSearchesStore } from "@/core/stores/searches";
 import { onBack } from "@/platform/back";
 import { useDebounce } from "@/shared/lib/useDebounce";
 
@@ -13,6 +14,7 @@ import { useDebounce } from "@/shared/lib/useDebounce";
  */
 export function useSearchBox() {
   const navigate = useNavigate();
+  const remember = useSearchesStore((s) => s.remember);
   const href = useLocation({ select: (location) => location.href });
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -72,6 +74,7 @@ export function useSearchBox() {
     submit: (e: React.FormEvent) => {
       e.preventDefault();
       if (!trimmed) return;
+      remember(trimmed);
       void navigate({ to: "/search", search: { q: trimmed } });
       close();
     },

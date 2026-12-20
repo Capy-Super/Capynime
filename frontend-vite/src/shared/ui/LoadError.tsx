@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 
 import { C_URL } from "@/core/source/hosts";
 import { isRefused } from "@/core/source/refused";
+import { faultOf } from "@/platform/report";
 import { cn } from "@/shared/lib/utils";
+import { CopyReport } from "@/shared/ui/CopyReport";
 
 const BUTTON =
   "inline-flex h-10 items-center gap-2 rounded-full px-6 font-semibold disabled:opacity-60";
@@ -78,6 +80,7 @@ export function LoadError({
         </button>
         {children}
       </div>
+      <CopyReport problem={`${title}: ${faultOf(error)}`} />
     </div>
   );
 }
