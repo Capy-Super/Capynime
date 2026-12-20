@@ -15,6 +15,7 @@ import {
 import { useSearchBox } from "@/app/layout/hooks/use-search-box";
 import { useMenuQuery } from "@/core/queries";
 import { AccountButton } from "@/features/account";
+import { isLibraryPath } from "@/shared/lib/library-tabs";
 import { cn } from "@/shared/lib/utils";
 import { Input } from "@/shared/ui/input";
 import {
@@ -40,7 +41,7 @@ export function DesktopHeader() {
   const currentPath = pathname === "/explore" ? (explorePath ?? null) : null;
   const unfinished = useUnfinishedCount();
   const tab = (
-    to: "/" | "/schedule" | "/favorites" | "/history",
+    to: "/" | "/schedule" | "/history",
     label: string,
     count = 0,
   ) => (
@@ -53,7 +54,9 @@ export function DesktopHeader() {
         className={cn(
           navigationMenuTriggerStyle(),
           NAV_LINK,
-          pathname === to && NAV_LINK_ACTIVE,
+          (pathname === to ||
+            (to === "/history" && isLibraryPath(pathname))) &&
+            NAV_LINK_ACTIVE,
         )}
       >
         {label}
@@ -101,8 +104,7 @@ export function DesktopHeader() {
               </NavigationMenuItem>
             ))}
             {tab("/schedule", "Lịch chiếu")}
-            {tab("/favorites", "Danh sách của tôi")}
-            {tab("/history", "Lịch sử", unfinished)}
+            {tab("/history", "Của tôi", unfinished)}
           </NavigationMenuList>
         </NavigationMenu>
       </div>

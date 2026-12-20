@@ -1,7 +1,7 @@
 import { Clock, Star } from "lucide-react";
 
 import type { ScheduleDay } from "@/core/anime-api";
-import { untilAir } from "@/features/schedule/model/schedule";
+import { untilAir } from "@/core/schedule";
 import { PosterImg, useUIStore } from "@/features/title";
 
 /** One title of the day, like a History row: poster, air time, name, and the time left until it airs */

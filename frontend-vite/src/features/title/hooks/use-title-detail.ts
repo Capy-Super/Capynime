@@ -1,7 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useAnimeDetailQuery } from "@/core/queries";
+import { useAnimeDetailQuery, useNextAiring } from "@/core/queries";
+import { untilAir } from "@/core/schedule";
+import { useSettingsStore } from "@/core/stores/settings";
 import { useHistoryStore } from "@/core/stores/history";
 import { useUIStore } from "@/features/title/store";
 import { onBack } from "@/platform/back";
@@ -182,7 +184,9 @@ export function useTitleDetail({
       "*",
     );
   };
-  const trailerEmbed = trailerUrl
+  // no video that plays by itself while the viewer saves data
+  const saving = useSettingsStore((s) => s.dataSaver);
+  const trailerEmbed = trailerUrl && !saving
     ? `${trailerUrl}${trailerUrl.includes("?") ? "&" : "?"}autoplay=1&mute=1&controls=0&loop=1&enablejsapi=1&playsinline=1&modestbranding=1&rel=0`
     : "";
 
@@ -215,7 +219,14 @@ export function useTitleDetail({
     });
   };
 
+  const nextIn = untilAir(useNextAiring(isOpen ? activeSlug : undefined));
+
   return {
+    /** "Còn 2 ngày 3 giờ" to the next episode */
+    nextIn,
+    /** loaded, and nothing to play yet */
+    notOut: detail !== undefined && detail.episodes.length === 0,
+    reminder: { slug, title, poster },
     // stays mounted while closed, so the overlay can play its closing animation
     hasContent: Boolean(selectedAnime || detail),
     isOpen,

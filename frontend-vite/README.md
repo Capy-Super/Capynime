@@ -25,7 +25,7 @@ vite-plugin-pwa (web only; the Android app unregisters it).
 
 Root directory `frontend-vite`. `vercel.json` pins pnpm 11.15.1, rewrites routes to `index.html` (paths with a
 dot are left alone, so a stale chunk 404s instead of coming back as HTML), caches `/assets` immutable and
-revalidates `index.html`/`sw.js`. Node >= 22.12 (`engines`). The production host must be in the extension
+revalidates `index.html`/`sw.js`. Node 24 on Vercel (`engines`: 22.12 up to 24). The production host must be in the extension
 allowlist.
 
 ## Icons

@@ -11,7 +11,7 @@ export function resumePoint(entry: { t: number; d: number } | undefined) {
 export const progressKey = (slug: string, episodeId: string) =>
   `${slug}:${episodeId}`;
 
-interface ProgressEntry {
+export interface ProgressEntry {
   /** position, s */
   t: number;
   /** duration, s */

@@ -1,5 +1,6 @@
 import { Suspense, useMemo } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
+import { FilterPanel } from "@/features/browse/components/FilterPanel";
 import { LoadMore } from "@/features/browse/components/LoadMore";
 import { PosterTile } from "@/features/browse/components/PosterTile";
 import { uniqueTitles } from "@/features/browse/model/unique-titles";
@@ -13,6 +14,7 @@ import {
   useHomeQuery,
   useMenuQuery,
 } from "@/core/queries";
+import { parseFilterPath } from "@/core/source/filter";
 import { cn } from "@/shared/lib/utils";
 
 // Older links use ?type=...; each maps to the source list it always meant
@@ -74,7 +76,9 @@ function ExploreContent() {
   const entry = group?.items.find((i) => i.path === path);
   const title = !path
     ? "Thịnh Hành"
-    : entry
+    : parseFilterPath(path)
+      ? "Lọc anime"
+      : entry
       ? group && group !== menus[0]
         ? `${group.label}: ${entry.label}`
         : entry.label
@@ -116,6 +120,8 @@ function ExploreContent() {
           </Link>
         ))}
       </div>
+
+      <FilterPanel path={path} />
 
       {loading ? (
         <PosterGridSkeleton count={18} />

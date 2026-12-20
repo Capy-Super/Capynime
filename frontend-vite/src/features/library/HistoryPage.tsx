@@ -2,7 +2,7 @@ import { Play, X } from "lucide-react";
 import { PosterImg } from "@/features/title";
 import { useEffect, useState } from "react";
 import { EmptyShelf } from "@/features/library/components/EmptyShelf";
-import { AmbientBackdrop } from "@/shared/ui/AmbientBackdrop";
+import { LibraryPage } from "@/features/library/components/LibraryPage";
 import { InfoModal } from "@/features/title";
 import { progressKey, useProgressStore } from "@/core/player/progress";
 import { Link } from "@tanstack/react-router";
@@ -57,28 +57,17 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-6 md:space-y-8 md:px-8 md:py-10">
-      <AmbientBackdrop src={history[0]?.poster} />
-
-      <header className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
-            Đang xem
-          </h1>
+    <LibraryPage poster={history[0]?.poster}>
+      <header className="flex items-center justify-between gap-4">
+        <p className="text-sm text-gray-400">
           {history.length > 0 && (
-            <p className="mt-1 text-sm text-gray-400">
+            <>
               {history.length} phim
               {unfinished > 0 && ` · ${unfinished} phim chưa xem xong`}, mới
               nhất ở trên
-            </p>
+            </>
           )}
-        </div>
-        <Link
-          to="/settings"
-          className="glass-pill ml-auto h-9 shrink-0 rounded-full px-4 text-sm font-medium leading-9 text-gray-300 hover:text-white"
-        >
-          Sao lưu
-        </Link>
+        </p>
         {history.length > 0 && (
           <button
             type="button"
@@ -107,7 +96,7 @@ export default function HistoryPage() {
         groups.map(([label, items]) => (
           <section key={label} className="space-y-3">
             <h2 className="text-sm font-semibold text-gray-400">{label}</h2>
-            <ul className="space-y-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {items.map((item) => {
                 const progressInfo = watched(item);
                 const watch = { slug: item.slug, ep: item.episodeSlug };
@@ -187,6 +176,6 @@ export default function HistoryPage() {
       )}
 
       <InfoModal />
-    </div>
+    </LibraryPage>
   );
 }

@@ -38,6 +38,12 @@ export function TitleFacts({ t }: { t: TitleView }) {
           </div>
         )}
 
+        {t.nextIn && (
+          <p className="text-sm font-semibold text-amber-300">
+            Tập tiếp theo: {t.nextIn.toLowerCase()}
+          </p>
+        )}
+
         {Boolean(t.meta["Lịch chiếu"]) && (
           <p className="text-lg font-bold text-white pt-2">
             Tập mới ra mắt: {String(t.meta["Lịch chiếu"])}

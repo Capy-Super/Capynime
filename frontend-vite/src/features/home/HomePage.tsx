@@ -12,6 +12,7 @@ import { lazy, Suspense } from "react";
 import { useHomeQuery } from "@/core/queries";
 import type { AnimeItem, HomeDataResponse } from "@/core/types/anime";
 import { type ExploreSearch, LazyShelf, MovieShelf } from "@/features/browse";
+import { TasteShelf } from "@/features/home/components/TasteShelf";
 import { InfoModal } from "@/features/title";
 import { useFormFactor } from "@/shared/lib/form-factor";
 import { LoadError } from "@/shared/ui/LoadError";
@@ -129,6 +130,7 @@ export default function HomePage() {
               />
             ),
           )}
+        <TasteShelf />
       </div>
 
       <InfoModal />

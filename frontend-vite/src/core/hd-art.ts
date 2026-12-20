@@ -5,6 +5,7 @@
 import pLimit from "p-limit";
 
 import { core } from "@/core/configure";
+import { useSettingsStore } from "@/core/stores/settings";
 
 export type Art = { cover?: string; banner?: string; at: number };
 
@@ -212,6 +213,7 @@ export const isVietnamese = (name: string) =>
 /** Looks a title up unless the device already has an answer for it; known answers reach subscribers */
 export function requestArt(query: ArtQuery) {
   if (!query.key || inFlight.has(query.key)) return;
+  if (useSettingsStore.getState().dataSaver) return;
   const job = loaded().then(async () => {
     const cached = known.get(query.key);
     if (cached && (cached.cover || Date.now() - cached.at < RETRY_MISS_MS))

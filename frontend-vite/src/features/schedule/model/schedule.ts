@@ -22,14 +22,3 @@ export function dayLabel(heading: string, now = new Date()) {
     today: Number(d) === now.getDate() && Number(m) === now.getMonth() + 1,
   };
 }
-
-/** Time left until `at`: "Còn 4 giờ 12 phút", "Còn 2 ngày 3 giờ", or null once it has aired / is unknown */
-export function untilAir(at: number | undefined, now = Date.now()): string | null {
-  if (at === undefined || at <= now) return null;
-  const minutes = Math.ceil((at - now) / 60_000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  if (days > 0) return `Còn ${days} ngày${hours ? ` ${hours} giờ` : ""}`;
-  if (hours > 0) return `Còn ${hours} giờ ${minutes % 60} phút`;
-  return `Còn ${minutes} phút`;
-}

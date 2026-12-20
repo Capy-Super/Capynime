@@ -3,7 +3,7 @@
 import { PhimDetail } from "@/core/source/endpoints/detail/fetch";
 import { PhimIdChap } from "@/core/source/endpoints/episodes/fetch";
 import { Index } from "@/core/source/endpoints/home/fetch";
-import { Browse } from "@/core/source/endpoints/list/browse";
+import { Browse, Filters } from "@/core/source/endpoints/list/browse";
 import { TypeNormalValue } from "@/core/source/endpoints/list/fetch";
 import * as Account from "@/core/source/endpoints/account/fetch";
 import {
@@ -146,6 +146,17 @@ export const animeApi = {
   browse,
 
   enrich,
+
+  getFilters: Filters,
+
+  // Any title of a list, every page of it being as likely
+  random: async (path: string): Promise<AnimeItem | undefined> => {
+    const any = (count: number) => Math.floor(Math.random() * count);
+    const first = await browse(path);
+    const page = 1 + any(first.totalPages);
+    const { items } = page === 1 ? first : await browse(path, page);
+    return items[any(items.length)];
+  },
 
   // The week's airing schedule: per day, each title with its air time ("15:30") and moment (ms, when known)
   getSchedule: async (): Promise<ScheduleDay[]> =>

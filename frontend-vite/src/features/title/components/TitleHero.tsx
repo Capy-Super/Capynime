@@ -1,5 +1,6 @@
 import { Check, Play, Plus, ThumbsUp, Volume2, VolumeX, X } from "lucide-react";
 
+import { ReminderButton } from "@/features/title/components/ReminderButton";
 import type { TitleView } from "@/features/title/hooks/use-title-detail";
 import { Button } from "@/shared/ui/button";
 
@@ -62,15 +63,22 @@ export function TitleHero({ t }: { t: TitleView }) {
           </div>
 
           <div className="flex items-center gap-2.5 pt-1">
-            <Button
-              variant="unstyled"
-              size="unstyled"
-              onClick={() => t.play()}
-              className="bg-white hover:bg-white/90 text-black font-bold px-6 h-10 rounded-[4px] shadow-lg flex items-center gap-2 text-sm sm:text-base cursor-pointer"
-            >
-              <Play className="fill-current w-4 h-4 text-black mr-1" />
-              <span>Phát</span>
-            </Button>
+            {t.notOut ? (
+              <ReminderButton
+                anime={t.reminder}
+                className="flex h-10 items-center gap-2 rounded-[4px] bg-white px-6 text-sm font-bold text-black shadow-lg hover:bg-white/90 sm:text-base"
+              />
+            ) : (
+              <Button
+                variant="unstyled"
+                size="unstyled"
+                onClick={() => t.play()}
+                className="bg-white hover:bg-white/90 text-black font-bold px-6 h-10 rounded-[4px] shadow-lg flex items-center gap-2 text-sm sm:text-base cursor-pointer"
+              >
+                <Play className="fill-current w-4 h-4 text-black mr-1" />
+                <span>Phát</span>
+              </Button>
+            )}
 
             <button
               onClick={t.toggleFavorite}
@@ -100,7 +108,7 @@ export function TitleHero({ t }: { t: TitleView }) {
           </div>
         </div>
 
-        {t.trailerUrl && (
+        {t.trailerEmbed && (
           <button
             onClick={t.toggleAudio}
             type="button"

@@ -5,6 +5,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { animeApi } from "@/core/anime-api";
+import { nextAiring } from "@/core/schedule";
 import { forgetTitle } from "@/core/source/cached";
 import { retryUnlessRefused } from "@/core/source/refused";
 import type { AnimeItem, HomeDataResponse } from "@/core/types/anime";
@@ -154,6 +155,22 @@ export const scheduleQuery = queryOptions({
   queryFn: () => animeApi.getSchedule(),
   staleTime: 15 * 60 * 1000,
 });
+
+/** The source's filter form (Explore) */
+export function useFiltersQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: ["anime", "filters"] as const,
+    queryFn: () => animeApi.getFilters(),
+    staleTime: 24 * 60 * 60 * 1000,
+    enabled,
+  });
+}
+
+/** When the next episode of a title airs (ms), if the week's schedule has it */
+export function useNextAiring(slug: string | undefined) {
+  const { data } = useQuery({ ...scheduleQuery, enabled: Boolean(slug) });
+  return slug && data ? nextAiring(data, slug) : undefined;
+}
 
 export function useScheduleQuery() {
   return useQuery(scheduleQuery);

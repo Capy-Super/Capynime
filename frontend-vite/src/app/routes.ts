@@ -11,6 +11,8 @@ const TAB_PATHS = new Set([
   "/search",
   "/favorites",
   "/history",
+  "/reminders",
+  "/stats",
 ]);
 
 export function navKind(from: string, to: string, back = false): NavKind {

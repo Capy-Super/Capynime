@@ -139,9 +139,11 @@ const watchRoute = createRoute({
   path: "/watch",
   validateSearch: (
     search: Record<string, unknown>,
-  ): { slug: string; ep?: string } => ({
+  ): { slug: string; ep?: string; t?: string } => ({
     slug: text(search.slug) ?? "",
     ep: text(search.ep),
+    // a shared moment, in seconds (features/player/hooks/use-watch-session.ts)
+    t: text(search.t),
   }),
   loaderDeps: ({ search }) => ({ slug: search.slug, ep: search.ep }),
   loader: ({ context, deps, preload }) => {
@@ -159,6 +161,8 @@ const devicePage = <Path extends string>(
   createRoute({ getParentRoute: () => rootRoute, path, component: lazyRouteComponent(load) });
 const historyRoute = devicePage("/history", () => import("@/features/library/HistoryPage"));
 const favoritesRoute = devicePage("/favorites", () => import("@/features/library/FavoritesPage"));
+const remindersRoute = devicePage("/reminders", () => import("@/features/library/RemindersPage"));
+const statsRoute = devicePage("/stats", () => import("@/features/library/StatsPage"));
 const settingsRoute = devicePage("/settings", () => import("@/features/library/SettingsPage"));
 
 const scheduleRoute = createRoute({
@@ -200,6 +204,8 @@ const routeTree = rootRoute.addChildren([
   watchRoute,
   historyRoute,
   favoritesRoute,
+  remindersRoute,
+  statsRoute,
 ]);
 
 export const router = createRouter({

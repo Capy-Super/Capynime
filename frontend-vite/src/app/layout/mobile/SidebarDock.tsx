@@ -4,13 +4,13 @@ import {
   Bookmark,
   CalendarDays,
   Compass,
-  History,
   Home,
   Search,
 } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useUnfinishedCount } from "@/core/stores/unfinished";
 import { haptic } from "@/platform/haptics";
+import { isLibraryPath } from "@/shared/lib/library-tabs";
 import { cn } from "@/shared/lib/utils";
 
 const MOBILE_NAV_LINKS = [
@@ -18,8 +18,7 @@ const MOBILE_NAV_LINKS = [
   { label: "Khám phá", href: "/explore", icon: Compass },
   { label: "Lịch chiếu", href: "/schedule", icon: CalendarDays },
   { label: "Tìm kiếm", href: "/search", icon: Search },
-  { label: "Danh sách", href: "/favorites", icon: Bookmark },
-  { label: "Lịch sử", href: "/history", icon: History },
+  { label: "Của tôi", href: "/history", icon: Bookmark },
 ] as const;
 
 /**
@@ -39,7 +38,9 @@ export const SidebarDock: React.FC = () => {
     >
       <div className="liquid-glass pointer-events-auto relative flex w-full max-w-sm items-center gap-1 rounded-full p-1.5">
         {MOBILE_NAV_LINKS.map(({ label, href, icon: Icon }) => {
-          const isActive = pathname === href;
+          const isActive =
+            pathname === href ||
+            (href === "/history" && isLibraryPath(pathname));
           const count = href === "/history" ? unfinished : 0;
 
           return (

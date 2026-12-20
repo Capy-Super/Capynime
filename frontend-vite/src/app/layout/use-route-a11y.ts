@@ -8,8 +8,10 @@ const APP = "Capynime";
 const LABELS: Record<string, string> = {
   "/explore": "Khám phá",
   "/search": "Tìm kiếm",
-  "/history": "Lịch sử xem",
-  "/favorites": "Yêu thích",
+  "/history": "Đang xem",
+  "/favorites": "Danh sách của tôi",
+  "/reminders": "Nhắc tôi",
+  "/stats": "Thống kê",
   "/schedule": "Lịch chiếu",
   "/account": "Tài khoản",
   "/settings": "Cài đặt",
